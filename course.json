@@ -1,0 +1,35 @@
+{
+  "id": "agent-skills",
+  "lang": "zh",
+  "brand": "YouTube to Articles Hub",
+  "title": "Agent Skill 学习合集",
+  "accent": "#ff0033",
+  "playlist": "https://www.youtube.com/@garychenai",
+  "strings": {
+    "playlist": "原视频频道"
+  },
+  "repo": "https://github.com/zlgan-spec/youtube-to-articles-hub",
+  "addVideo": true,
+  "lessons": [
+    {
+      "dir": "content/2026-10-22-claude-code-all-concepts",
+      "short": "Claude Code 概念全拆解"
+    },
+    {
+      "dir": "content/2026-04-25-skill-hands-on-guide",
+      "short": "Skill 完整实战教学"
+    },
+    {
+      "dir": "content/2026-07-22-grill-me-explained",
+      "short": "拆解 /grill-me"
+    },
+    {
+      "dir": "content/2026-10-17-matt-pocock-skills-v1-3",
+      "short": "Matt Pocock Skill V1.3"
+    },
+    {
+      "dir": "content/2026-07-26-google-ai-course-mcp-a2a-skills",
+      "short": "MCP、A2A 与 Skill"
+    }
+  ]
+}

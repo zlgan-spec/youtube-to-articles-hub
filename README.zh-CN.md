@@ -1,0 +1,116 @@
+<p align="center">
+  <a href="https://zlgan-spec.github.io/youtube-to-articles-hub/" target="_blank" rel="noopener">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
+      <img alt="YouTube to Articles Hub：把 YouTube 视频变成带截图、目录和阅读进度的文章" src=".github/assets/banner-light.png" width="100%">
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <a href="https://zlgan-spec.github.io/youtube-to-articles-hub/"><b>在线示例</b></a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="#添加视频">添加视频</a> ·
+  <a href="#配置">配置</a> ·
+  <a href="README.md">English</a>
+</p>
+
+把任意一组 YouTube 视频变成可以自己按进度读完的文章合集。贴上链接，你的 AI 编程助手会为每个视频写一篇文章：用讲者的第一人称，配上截图，点图就跳回视频里讲这张图的那一刻。读者有课程目录、阅读进度和读完提示。整个站是静态页面，用 GitHub Pages 免费托管。
+
+## 为什么做这个
+
+视频不好搜，也不好跳着看。整理成文章，可以跳读、搜索、接着上次的位置读，遇到需要看画面的地方再点回视频，示例里 5 个视频共 1 小时 53 分钟，文章读完约 1 小时 4 分钟。这个模板把让文章好读的做法都封装好了，内容换成你自己的就行。
+
+## 功能
+
+- 📝 **是文章，不是逐字稿**：讲者第一人称，章节跟视频走，去掉口水话和频道推广，读者会卡住的说法在第一次出现时加短括号解释。写法规则在 [guides/article-style.md](guides/article-style.md)，每篇都按同一个标准写。
+- 🎯 **截图能跳回视频**：点文中配图，直接打开视频的对应时间点。
+- 📚 **课程式排版**：课程目录，每篇有三条 TL;DR 和章节列表，上一篇 / 下一篇。
+- 📈 **阅读进度**：滚动时自动记录每篇和总体进度；看过视频的人可以直接「标为已完成」。进度只存在浏览器里，不用登录，不做统计。
+- ▶️ **页内播放**：点封面在页面里播放原视频，记住看到哪里。
+- ➕ **在页面上添加视频**：在本地运行，点「添加视频」贴上 YouTube 链接，文章写好后自动出现在目录里。
+- ✏️ **直接在目录里编辑**：拖动调整顺序，重命名或删除文章，改完立刻保存。
+- 🧭 **可选的阅读路线**：开头问读者一个问题（比如对这个主题熟不熟），每个选项有自己的必读篇目。
+- 🌗 亮色 / 暗色、手机版、键盘可用，界面可选中文或英文。
+- 🪶 **纯静态、零依赖**：构建只用 Python 标准库，页面是原生 HTML / CSS / JS。
+
+## 快速开始
+
+需要 Python 3.9+、[yt-dlp](https://github.com/yt-dlp/yt-dlp)、[ffmpeg](https://ffmpeg.org)，以及任意一个 AI 编程助手（见[用哪个 AI](#用哪个-ai)）。
+
+```bash
+git clone https://github.com/zlgan-spec/youtube-to-articles-hub.git
+cd youtube-to-articles-hub
+python3 scripts/serve.py          # 打开 http://localhost:8000
+```
+
+做自己的合集：在 GitHub 上点 **Use this template**（或 fork），在本地运行，加上自己的视频，再从目录里删掉示例文章。
+
+## 添加视频
+
+运行 `scripts/serve.py` 后，点 **添加视频**，贴上一个或多个 YouTube 链接（也可以是播放列表），点 **开始添加**。每个视频会依次经过下面四步，进度实时显示在弹窗里：
+
+1. 拉字幕、封面和章节（`scripts/fetch_video.py`）；
+2. 下载视频用来截图（`scripts/frames.py`）；
+3. AI 编程助手按 [AGENTS.md](AGENTS.md) 和 [guides/article-style.md](guides/article-style.md) 截图、写文章；
+4. 检查并重新构建（`scripts/check.py`、`scripts/build.py`）。
+
+文章写好后页面会自动刷新，新文章出现在目录最后，再拖到合适的位置即可。
+
+### 用哪个 AI
+
+第 3 步支持任意 AI 编程助手：
+
+| 你有什么 | 怎么运行 |
+| --- | --- |
+| 已登录的 Claude Code 或 Codex 命令行 | `python3 scripts/serve.py`（自动识别） |
+| 其他 AI 命令行工具 | `python3 scripts/serve.py --agent-cmd "你的工具 --prompt {prompt}"`（`{prompt}` 会替换成指令） |
+| 没有命令行（Cursor、Windsurf、网页聊天等） | `python3 scripts/serve.py --agent manual`：弹窗里会显示指令和复制按钮，贴给你的 AI，文章写好后页面自动继续 |
+
+也可以直接在 AI 编程助手里说：*「请按 AGENTS.md 把这个视频加进课程：https://youtu.be/…」*。
+
+视频没有字幕：用任意语音转文字工具导出带时间戳的逐字稿（SRT、VTT 或 `[mm:ss] 文字`），交给 AI 即可。不配视频的页面也可以：写一篇不带 `video` 字段的 `article.md`。
+
+## 编辑目录
+
+在本地页面里，鼠标移到目录里的一篇上：拖左边的把手调整顺序，或者点 **⋯** 重命名、删除。每次改动都会立刻写进 `course.json` 并重新构建。删除的文章会移到 `content/_trash/`，不会丢。
+
+## 配置
+
+都在 `course.json` 里：
+
+| 字段 | 作用 |
+| --- | --- |
+| `title`、`brand` | 页面标题，和 logo 旁边的名字 |
+| `lang` | 界面语言：`zh` 或 `en`（其他语言加在 `template/strings.json`） |
+| `accent` | 品牌色，如 `#ff0033`；亮色和暗色的深浅自动推算 |
+| `logo` | 可选，换成自己的 logo（SVG 或 PNG） |
+| `playlist` | 可选，原播放列表或频道链接 |
+| `addVideo` | 设成 `false` 隐藏「添加视频」按钮 |
+| `repo` | 你的 GitHub 仓库；在线版会链接到这里，方便别人 fork |
+| `lessons` | 阅读顺序：`{ "dir": "content/<文章目录>", "short": "<目录里的短标题>" }` |
+| `paths` | 可选的阅读路线，见下 |
+
+```json
+"paths": {
+  "question": "你对 Agent Skill 熟悉吗？",
+  "options": [
+    { "id": "new", "label": "刚开始了解", "required": "all" },
+    { "id": "used", "label": "已经在用", "required": [4, 5] }
+  ]
+}
+```
+
+`required` 写必读文章的序号（从 1 开始）。不在读者路线里的文章标为选读，不计入总进度。
+
+## 部署到 GitHub Pages
+
+构建结果在 `docs/`。在线版只能阅读，添加和编辑都在本地做。提交 `docs/` 后在 GitHub 上打开 **Settings → Pages → Build and deployment → Deploy from a branch → `main` / `docs`**，网址是 `https://<你的账号>.github.io/<仓库名>/`。每次改了内容，重新构建并提交 `docs/`。
+
+## 内容与致谢
+
+示例合集把 [Gary Chen](https://www.youtube.com/@garychenai) 的 5 个视频整理成了中文文章。每篇都链接原视频、写明讲者，并注明是整理改写；视频和其中的观点属于原作者。如果你是权利人，希望修改或下架，请提 issue。
+
+做自己的合集时，只整理你有权改编的视频：自己的视频、允许再利用的视频（YouTube 会标注 Creative Commons，`fetch_video.py` 会打印授权方式），或者已经取得作者同意的。
+
+代码采用 [MIT](LICENSE) 许可。

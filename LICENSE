@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Ruby
+Copyright (c) 2026 youtube-to-articles-hub contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+This license covers the code (template/, scripts/) and the documentation.
+It does not cover the demo articles, transcripts and screenshots in content/,
+which are adaptations of third-party videos. See "Content and credits" in README.md.

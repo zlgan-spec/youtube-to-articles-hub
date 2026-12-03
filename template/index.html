@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="{{htmlLang}}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; connect-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' '{{themeHash}}'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>{{title}}</title><link rel="icon" href="{{favicon}}">
+<script>{{themeScript}}</script>
+<style>{{brandCss}}</style><link rel="stylesheet" href="style.css"></head><body>
+<a class="skip" href="#main">{{skip}}</a>
+<header class="topbar"><div class="topbar-inner"><a class="brand" href="#{{firstId}}" aria-label="{{title}}">{{logo}}<span class="brand-name">{{brand}}</span><span>{{title}}</span></a><div class="topbar-right">{{playlistTop}}<button class="theme-toggle" id="theme-toggle" type="button" aria-label="{{toDark}}"><svg class="icon sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><svg class="icon moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20.2 14.5A8.3 8.3 0 0 1 9.5 3.8a8.3 8.3 0 1 0 10.7 10.7Z" fill="currentColor"/></svg></button>{{addButton}}</div></div></header>
+<div class="progress-shell"><div class="progress-inner"><button class="progress-menu" id="mobile-menu" aria-controls="sidebar" aria-expanded="false" aria-label="{{catalog}}"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><span id="course-count"></span><div class="progress-meter"><div class="track" id="course-progress" role="progressbar" aria-label="{{courseProgress}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="course-fill" style="width:0%"></div></div><strong id="course-percent">0%</strong></div></div></div>
+<h1 class="sr-only">{{title}}</h1>
+<div class="workspace frame"><aside class="sidebar" id="sidebar"><h2 class="sidebar-title">{{progressTitle}}</h2><div class="side-progress"><div class="side-progress-head"><span id="side-count"></span><strong id="side-percent"></strong></div><div class="track" role="progressbar" aria-label="{{courseProgress}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="side-track"><div id="side-fill"></div></div></div><h2 class="sidebar-title">{{catalog}}</h2><nav class="lessons" id="lessons" aria-label="{{catalog}}"></nav><button class="lessons-add" id="lessons-add" type="button" hidden>+ {{addVideo}}</button><p class="lessons-hint" id="lessons-hint" hidden>{{editHint}}</p></aside>
+<main class="reader" id="main"><div id="article-stream"></div><nav class="article-pager" id="pager" aria-label="{{pager}}"></nav><section class="finish" id="finish" tabindex="-1" hidden aria-labelledby="finish-title"><h2 id="finish-title"><span aria-hidden="true">🎉</span> {{finishTitle}}</h2><p class="next-step">{{finishText}}{{playlistInline}}</p></section></main></div>
+<dialog id="done-dialog" aria-label="{{finishTitle}}"></dialog>
+<nav class="toc-rail" id="toc-rail" aria-label="{{sections}}"></nav>
+{{pathDialog}}
+{{addDialog}}
+<div class="scrollbar" id="scrollbar" aria-hidden="true" hidden><i></i></div><canvas id="confetti" aria-hidden="true"></canvas>
+<script type="application/json" id="course-data">{{courseData}}</script>
+{{articleTemplates}}
+<script src="app.js"></script>
+</body></html>
