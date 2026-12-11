@@ -53,10 +53,11 @@ function updateProgress(){
 }
 function render(){
  const total=lessons.length,nth=l=>fmt('nth',{n:String(l.index+1).padStart(2,'0'),t:total});
- $('#lessons').innerHTML=lessons.map(l=>'<a class="lesson" id="nav-'+l.id+'" href="#'+l.id+'"><span class="lesson-index" aria-hidden="true"><span>'+(l.index+1)+'</span></span><span class="lesson-title">'+escapeHTML(l.short)+ICON.chev+'</span><span class="requirement"></span></a>').join('');
+ let prevLevel='';
+ $('#lessons').innerHTML=lessons.map(l=>{const head=l.level&&l.level!==prevLevel?'<p class="level-title">'+escapeHTML(l.level)+'</p>':'';prevLevel=l.level;return head+'<a class="lesson" id="nav-'+l.id+'" href="#'+l.id+'"><span class="lesson-index" aria-hidden="true"><span>'+(l.index+1)+'</span></span><span class="lesson-title">'+escapeHTML(l.short)+ICON.chev+'</span><span class="requirement"></span></a>'}).join('');
  $('#article-stream').innerHTML=lessons.map(l=>{
   const body=$('#body-'+l.id).innerHTML.replace(/id="(section-\d+)"/g,'id="'+l.id+'-$1"').replace(/<h2 /g,'<h3 ').replace(/<\/h2>/g,'</h3>');
-  const speaker=l.speaker?'<span>'+escapeHTML(l.speaker)+'</span>':'';
+  const speaker=(l.level?'<span>'+escapeHTML(l.level)+'</span>':'')+(l.speaker?'<span>'+escapeHTML(l.speaker)+'</span>':'');
   let head;
   if(l.videoUrl&&l.hero)head='<div class="video-hero"><img src="'+l.hero+'" alt="" width="1280" height="720" decoding="async" loading="lazy"><div class="hero-top"><h2 class="article-title" id="title-'+l.id+'" tabindex="-1">'+escapeHTML(l.title)+'</h2><div class="article-meta"><span>'+nth(l)+'</span>'+speaker+'<span class="article-kind"></span></div></div><a class="hero-link" href="'+l.videoUrl+'" target="_blank" rel="noopener noreferrer" data-play="'+l.id+'" aria-label="'+escapeHTML(fmt('playAria',{d:l.videoDuration}))+'"><span class="hero-play">'+ICON.play+'</span><span class="hero-duration">'+escapeHTML(fmt('heroDuration',{d:l.videoDuration,r:l.readRange}))+'</span></a></div>';
   else if(l.videoUrl)head='<div class="article-head"><a class="article-thumb" href="'+l.videoUrl+'" target="_blank" rel="noopener noreferrer" aria-label="'+escapeHTML(fmt('watchAria',{d:l.videoDuration}))+'"><img src="'+l.thumbnail+'" alt="" width="160" height="90" decoding="async"><span>'+escapeHTML(l.videoDuration)+'</span></a><div class="article-head-copy"><div class="article-meta"><span>'+nth(l)+'</span>'+speaker+'<span>'+escapeHTML(fmt('readMeta',{r:l.readRange}))+'</span><span class="article-kind"></span></div><h2 class="article-title" id="title-'+l.id+'" tabindex="-1">'+escapeHTML(l.title)+'</h2></div></div>';
@@ -365,3 +366,70 @@ function editableContents(){
  },true);
  try{const msg=sessionStorage.getItem('ytah-saved');if(msg!==null){sessionStorage.removeItem('ytah-saved');setTimeout(()=>toast(msg),300)}}catch(e){}
 }
+
+// Search: titles, section headings and article text, all in this page. Title hits first, then headings, then text.
+let searchIndex=null;
+function buildSearchIndex(){
+ searchIndex=[];
+ for(const l of lessons){
+  searchIndex.push({l,section:'',heading:'',kind:0,text:l.title+(l.short!==l.title?' · '+l.short:'')});
+  for(const t of l.takeaways)searchIndex.push({l,section:'',heading:'',kind:2,text:t.replace(/`/g,'')});
+  let section='',heading='';
+  for(const el of $('#prose-'+l.id).children){
+   const text=el.textContent.replace(/\s+/g,' ').trim();if(!text)continue;
+   if(el.tagName==='H3'){section=el.id.slice(l.id.length+1);heading=text;searchIndex.push({l,section,heading,kind:1,text})}
+   else searchIndex.push({l,section,heading,kind:2,text});
+  }
+ }
+}
+const SEARCH_LIMIT=30,PER_ARTICLE=4;
+function searchFor(query){
+ const terms=query.toLowerCase().split(/\s+/).filter(Boolean);if(!terms.length)return {groups:[],total:0};
+ if(!searchIndex)buildSearchIndex();
+ const hits=searchIndex.filter(e=>{const hay=e.text.toLowerCase();return terms.every(t=>hay.includes(t))});
+ const byLesson=new Map();
+ for(const h of hits){if(!byLesson.has(h.l.id))byLesson.set(h.l.id,[]);byLesson.get(h.l.id).push(h)}
+ const groups=[...byLesson.values()].map(list=>list.sort((a,b)=>a.kind-b.kind)).sort((a,b)=>a[0].kind-b[0].kind||a[0].l.index-b[0].l.index);
+ let shown=0;const out=[];
+ for(const list of groups){if(shown>=SEARCH_LIMIT)break;const take=list.slice(0,Math.min(PER_ARTICLE,SEARCH_LIMIT-shown));shown+=take.length;out.push(take)}
+ return {groups:out,total:hits.length,shown};
+}
+function snippet(text,terms){
+ const lower=text.toLowerCase(),at=Math.max(0,lower.indexOf(terms[0]));
+ const start=Math.max(0,at-24),end=Math.min(text.length,at+terms[0].length+60),part=text.slice(start,end),low=part.toLowerCase();
+ const ranges=[];for(const t of terms){let i=0;while((i=low.indexOf(t,i))>=0){ranges.push([i,i+t.length]);i+=t.length}}
+ ranges.sort((x,y)=>x[0]-y[0]);let html=start?'…':'',pos=0;
+ for(const [from,to] of ranges){if(to<=pos)continue;const f=Math.max(from,pos);html+=escapeHTML(part.slice(pos,f))+'<mark>'+escapeHTML(part.slice(f,to))+'</mark>';pos=to}
+ return html+escapeHTML(part.slice(pos))+(end<text.length?'…':'');
+}
+(function(){
+ const d=$('#search-dialog'),input=$('#search-input'),box=$('#search-results'),status=$('#search-status'),open=$('#search-open');
+ if(!d||!d.showModal)return;
+ let active=0;
+ const items=()=>[...box.querySelectorAll('.search-hit')];
+ const mark=i=>{const list=items();if(!list.length)return;active=(i+list.length)%list.length;list.forEach((a,n)=>a.setAttribute('aria-selected',String(n===active)));list[active].scrollIntoView({block:'nearest'});input.setAttribute('aria-activedescendant',list[active].id)};
+ const show=()=>{
+  const q=input.value.trim(),terms=q.toLowerCase().split(/\s+/).filter(Boolean),r=searchFor(q);
+  box.innerHTML=r.groups.map(list=>{const l=list[0].l;
+   return '<div class="search-group" role="group" aria-label="'+escapeHTML(l.short)+'"><p class="search-article">'+escapeHTML(l.short)+(l.level?'<span>'+escapeHTML(l.level)+'</span>':'')+'</p>'+
+    list.map((h,n)=>'<a class="search-hit" role="option" id="hit-'+l.id+'-'+n+'" href="#'+l.id+(h.section?'/'+h.section:'')+'">'+
+     (h.kind===0?'<strong>'+snippet(h.text,terms)+'</strong>':(h.heading?'<span class="search-section">'+(h.kind===1?snippet(h.heading,terms):escapeHTML(h.heading))+'</span>':'')+(h.kind===2?'<span class="search-text">'+snippet(h.text,terms)+'</span>':''))+'</a>').join('')+'</div>'}).join('');
+  status.textContent=!q?'':!r.total?fmt('searchEmpty',{q}):r.total>r.shown?fmt('searchMore',{n:r.total-r.shown}):fmt('searchCount',{n:r.total});
+  input.removeAttribute('aria-activedescendant');active=0;mark(0);
+ };
+ const openSearch=()=>{if(d.open||all('dialog[open]').length)return;d.showModal();input.select();show()};
+ const go=a=>{const href=a.getAttribute('href');d.close();if(location.hash===href)followHash();else location.hash=href};
+ if(open)open.addEventListener('click',openSearch);
+ input.addEventListener('input',show);
+ input.addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mark(active+(e.key==='ArrowDown'?1:-1))}
+  else if(e.key==='Enter'){const a=items()[active];if(a){e.preventDefault();go(a)}}
+ });
+ box.addEventListener('click',e=>{const a=e.target.closest('.search-hit');if(a){e.preventDefault();go(a)}});
+ d.addEventListener('click',e=>{if(e.target===d)d.close()});
+ document.addEventListener('keydown',e=>{
+  const typing=e.target&&e.target.closest&&e.target.closest('input,textarea,[contenteditable="true"]');
+  if((e.key==='k'||e.key==='K')&&(e.metaKey||e.ctrlKey)){e.preventDefault();openSearch()}
+  else if(e.key==='/'&&!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();openSearch()}
+ });
+})();

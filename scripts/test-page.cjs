@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const root = path.join(__dirname, '..');
 const page = fs.readFileSync(path.join(root, 'docs/index.html'), 'utf8');
 const built = JSON.parse(page.match(/<script type="application\/json" id="course-data">([\s\S]*?)<\/script>/)[1].replace(/<\\\//g, '</'));
+delete built.course.paths;  // the tests below set their own paths
 const code = fs.readFileSync(path.join(root, 'template/app.js'), 'utf8');
 const n = built.lessons.length;
 assert(n >= 2, 'tests need at least two lessons');
@@ -77,4 +78,25 @@ show(d, n - 1, -200, 800); assert.equal(d.el('#course-percent').textContent, '10
 // 5. Lesson ids follow the folder, not the position, so reordering keeps reading progress.
 assert(built.lessons.every(l => l.id === 'l-' + l.dir.split('/').pop().replace(/[^\w-]/g, '-')), 'ids come from folder names');
 
-console.log(`PASS: ${n} articles; automatic progress; unvisited stay unread; monotonic partial progress; 100% finish + confetti; saved position; storage fallback; optional paths; ids stable across reordering.`);
+// 6. Levels: the sidebar gets one heading per run of articles in the same level.
+const withLevels = JSON.parse(JSON.stringify(built));
+withLevels.lessons.forEach((l, i) => { l.level = i < 1 ? 'Level A' : 'Level B' });
+const e = boot(withLevels);
+assert.equal((e.el('#lessons').innerHTML.match(/class="level-title"/g) || []).length, 2, 'one heading per level');
+const noLevels = JSON.parse(JSON.stringify(built)); noLevels.lessons.forEach(l => { l.level = '' });
+assert(!boot(noLevels).el('#lessons').innerHTML.includes('level-title'), 'no headings without levels');
+
+// 7. Search: title hits rank above headings, headings above text; highlights are escaped.
+const f = boot(built);
+f.run(`searchIndex=[
+ {l:lessons[1],section:'section-2',heading:'Intro',kind:2,text:'body mentions <b>skill</b> & more'},
+ {l:lessons[0],section:'section-1',heading:'Skill basics',kind:1,text:'Skill basics'},
+ {l:lessons[1],section:'',heading:'',kind:0,text:'All about Skill'}]`);
+const r = f.run("searchFor('skill')");
+assert.equal(r.total, 3); assert.equal(r.groups[0][0].kind, 0, 'title hit first'); assert.equal(r.groups[0].length, 2, 'hits grouped by article');
+assert.equal(r.groups[1][0].kind, 1);
+assert.equal(f.run("snippet('a <b>skill</b> & amp',['skill','amp'])"), 'a &lt;b&gt;<mark>skill</mark>&lt;/b&gt; &amp; <mark>amp</mark>', 'escaped, every term marked');
+assert.equal(f.run("searchFor('skill nothing').total"), 0, 'every term must match');
+assert.equal(f.run("searchFor('  ').total"), 0);
+
+console.log(`PASS: ${n} articles; automatic progress; unvisited stay unread; monotonic partial progress; 100% finish + confetti; saved position; storage fallback; optional paths; ids stable across reordering; level headings; search ranking and escaping.`);

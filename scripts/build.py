@@ -176,6 +176,11 @@ def main():
     shutil.rmtree(OUT, ignore_errors=True)
     OUT.mkdir()
     lessons, templates, stats = [], [], []
+    levels = {}
+    for lv in course.get('levels', []):
+        if not (isinstance(lv, dict) and isinstance(lv.get('id'), str) and isinstance(lv.get('title'), str)):
+            fail('course.json: each entry in "levels" needs an "id" and a "title"')
+        levels[lv['id']] = lv['title']
     for i, entry in enumerate(course['lessons']):
         folder = (ROOT / entry['dir']).resolve()
         if ROOT / 'content' not in folder.parents:
@@ -192,8 +197,11 @@ def main():
         vid = VIDEO_ID.search(video)
         if video and not vid:
             fail(f'{entry["dir"]}: "video" is not a YouTube video link')
+        level = entry.get('level')
+        if level is not None and level not in levels:
+            fail(f'{entry["dir"]}: "level" must be one of the ids in "levels": {", ".join(levels) or "(none defined)"}')
         lesson = {
-            'id': 'l-' + re.sub(r'[^\w-]', '-', folder.name), 'index': i, 'dir': entry['dir'], 'title': meta['title'], 'short': entry.get('short') or meta.get('short') or meta['title'],
+            'id': 'l-' + re.sub(r'[^\w-]', '-', folder.name), 'index': i, 'level': levels.get(level, ''), 'dir': entry['dir'], 'title': meta['title'], 'short': entry.get('short') or meta.get('short') or meta['title'],
             'speaker': meta.get('speaker', ''), 'date': meta.get('date', ''),
             'takeaways': meta.get('takeaways', []) if isinstance(meta.get('takeaways'), list) else [],
             'headings': headings, 'readRange': str(read_minutes(body, lang)),
@@ -216,14 +224,16 @@ def main():
     if paths:
         for p in paths.get('options', []):
             req = p.get('required', 'all')
-            if req != 'all' and not (isinstance(req, list) and all(isinstance(n, int) and 1 <= n <= len(lessons) for n in req)):
-                fail(f'paths: option "{p.get("id")}" needs "required": "all" or a list of article numbers 1..{len(lessons)}')
+            ok = req == 'all' or isinstance(req, list) and all(
+                isinstance(n, int) and 1 <= n <= len(lessons) or isinstance(n, str) and n in levels for n in req)
+            if not ok:
+                fail(f'paths: option "{p.get("id")}" needs "required": "all" or a list of article numbers 1..{len(lessons)}'
+                     f' and/or level ids ({", ".join(levels) or "none defined"})')
+            if req != 'all':  # level ids -> the numbers of that level's articles, so adding an article keeps the path right
+                p['required'] = sorted({n for n in req if isinstance(n, int)} |
+                                       {i + 1 for i, e in enumerate(course['lessons']) if e.get('level') in req})
     data = {'course': {'id': course.get('id', 'course'), 'title': course['title'], 'paths': paths, 'repo': course.get('repo', '')}, 'lessons': lessons, 'strings': T}
 
-    playlist = course.get('playlist', '')
-    if playlist and not playlist.startswith('https://'):
-        fail('course.json: "playlist" must be an https link')
-    link = lambda cls: f'<a class="{cls}" href="{esc(playlist)}" target="_blank" rel="noopener noreferrer">{esc(T["playlist"])}{CHEVRON}</a>' if playlist else ''
 
     logo = DEFAULT_LOGO
     favicon = 'data:image/svg+xml;base64,' + base64.b64encode(DEFAULT_LOGO.replace('currentColor', course.get('accent', '#ff0033')).replace(' class="brand-logo"', ' xmlns="http://www.w3.org/2000/svg"').encode()).decode()
@@ -272,12 +282,11 @@ def main():
         'favicon': esc(favicon), 'logo': logo, 'firstId': lessons[0]['id'],
         'themeScript': THEME_SCRIPT, 'themeHash': 'sha256-' + base64.b64encode(hashlib.sha256(THEME_SCRIPT.encode()).digest()).decode(),
         'brandCss': f':root{{--brand:{accent}}}',
-        'playlistTop': link('playlist-top'), 'playlistInline': link('playlist-top'),
         'addButton': add_button, 'addDialog': add_dialog, 'pathDialog': path_dialog,
         'courseData': json.dumps(data, ensure_ascii=False).replace('</', '<\\/'),
         'articleTemplates': '\n'.join(templates),
     }
-    for key in ('skip', 'catalog', 'courseProgress', 'progressTitle', 'pager', 'finishTitle', 'finishText', 'sections', 'toDark', 'addVideo', 'editHint'):
+    for key in ('skip', 'catalog', 'courseProgress', 'progressTitle', 'pager', 'finishTitle', 'finishText', 'sections', 'toDark', 'addVideo', 'editHint', 'search', 'searchPlaceholder', 'searchShort'):
         values[key] = esc(T[key])
     page = re.sub(r'\{\{(\w+)\}\}', lambda m: values[m[1]], (TEMPLATE / 'index.html').read_text(encoding='utf-8'))
     (OUT / 'index.html').write_text(page, encoding='utf-8')

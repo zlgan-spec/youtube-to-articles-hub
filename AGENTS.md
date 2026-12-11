@@ -25,6 +25,7 @@ Most people add videos from the local page (`python3 scripts/serve.py`). It runs
 | A video without subtitles, plus a transcript file they made (e.g. exported from a transcription tool) | Step 1 with `--lang` skipped; save their transcript as `transcript.md` in `[mm:ss] text` lines |
 | A topic page they want to write by hand (no video) | Create `content/<slug>/article.md` without `video`, add it to `course.json`, steps 4–5 |
 | "Change the look / title / color / required reading" | `course.json` only; see README "Configuration" |
+| "Split the course into levels" or "add a reading path" | [guides/levels.md](guides/levels.md), then `course.json` |
 
 ## Steps
 
@@ -61,7 +62,7 @@ takeaways:
 
 Done when the article reads end to end without the video.
 
-**5. Register and check.** Add `{ "dir": "content/<lesson>", "short": "<sidebar title, ≤ 20 characters>" }` to `course.json` (order = reading order, simple to advanced), then:
+**5. Register and check.** Add `{ "dir": "content/<lesson>", "short": "<sidebar title, ≤ 20 characters>" }` to `course.json` (order = reading order, simple to advanced; if `course.json` has `levels`, add `"level": "<id>"` and keep each level's articles together), then:
 
 ```bash
 python3 scripts/check.py && python3 scripts/build.py && node scripts/test-page.cjs

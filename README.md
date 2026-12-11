@@ -36,6 +36,8 @@ Video is slow to search and hard to skim. An article version lets people skim, s
 - ▶️ **Watch in place**: the cover plays the original video on the page and remembers where you stopped.
 - ➕ **Add videos from the page**: run it locally, paste YouTube links into "Add video", and the articles appear when they are written.
 - ✏️ **Edit the contents in place**: drag to reorder, rename or remove an article, right in the sidebar. Changes save at once.
+- 🪜 **Optional levels**: group articles into levels (say, basics → hands-on → advanced) with a heading for each in the sidebar.
+- 🔍 **Search**: press `/` or ⌘K to search titles, section headings and article text; results are grouped by article and jump to the section.
 - 🧭 **Optional reading paths**: ask readers one question (say, how familiar they are with the topic) and give each answer its own required list.
 - 🌗 **Light and dark**, mobile layout, keyboard accessible, Chinese or English interface.
 - 🪶 **Static and dependency-free**: Python standard library to build, plain HTML/CSS/JS to serve.
@@ -91,10 +93,10 @@ Everything is in `course.json`:
 | `lang` | Interface language: `zh` or `en` (add your own in `template/strings.json`) |
 | `accent` | Brand color, e.g. `#ff0033`; light and dark shades are derived from it |
 | `logo` | Optional path to your own logo (SVG or PNG) |
-| `playlist` | Optional link to the original playlist or channel |
 | `addVideo` | `false` hides the "Add video" button |
 | `repo` | Your GitHub repository; the online version links to it for forking |
 | `lessons` | Reading order: `{ "dir": "content/<lesson>", "short": "<sidebar title>" }` (the local page edits this for you) |
+| `levels` | Optional levels: `[{ "id": "basics", "title": "Level 1 · Basics" }, …]`. Give a lesson `"level": "basics"` and the sidebar groups it under that heading; the article header shows the level too |
 | `paths` | Optional reading paths, see below |
 
 ```json
@@ -107,7 +109,7 @@ Everything is in `course.json`:
 }
 ```
 
-`required` lists article numbers (1-based). Articles outside a reader's path are marked optional and don't count toward progress.
+`required` lists article numbers (1-based) or level ids, e.g. `["advanced"]`; level ids keep a path right when articles are added or reordered. Articles outside a reader's path are marked optional and don't count toward progress. How to choose levels and paths: [guides/levels.md](guides/levels.md).
 
 ## Deploy to GitHub Pages
 
@@ -120,7 +122,7 @@ course.json            the course: title, color, lesson order
 content/<lesson>/      article.md, transcript.md, cover.jpg, figures/
 template/              page HTML, CSS, JS and interface strings
 scripts/               serve (local app), fetch_video, frames, check, build, test-page
-guides/                article style rules
+guides/                article style, levels and reading paths
 AGENTS.md              instructions for coding agents
 docs/                  built site (what GitHub Pages serves)
 ```

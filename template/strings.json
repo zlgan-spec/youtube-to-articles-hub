@@ -10,7 +10,6 @@
     "top": "开头",
     "toDark": "切换到暗色",
     "toLight": "切换到亮色",
-    "playlist": "原视频播放列表",
     "finishTitle": "恭喜你，完成了阅读",
     "finishText": "有时间的话，建议再看看原视频。",
     "countDone": "已完成 {n} / {t} 篇",
@@ -83,7 +82,13 @@
     "copied": "已复制",
     "checkProblems": "检查发现这些问题，AI 改好后会自动继续：",
     "moveUp": "上移",
-    "moveDown": "下移"
+    "moveDown": "下移",
+    "search": "搜索",
+    "searchPlaceholder": "搜索标题、小节和正文",
+    "searchEmpty": "没找到「{q}」",
+    "searchCount": "{n} 处结果",
+    "searchMore": "还有 {n} 处结果，换个更具体的词试试",
+    "searchShort": "搜索"
   },
   "en": {
     "htmlLang": "en",
@@ -96,7 +101,6 @@
     "top": "Top",
     "toDark": "Switch to dark",
     "toLight": "Switch to light",
-    "playlist": "Original playlist",
     "finishTitle": "You finished the reading",
     "finishText": "If you have time, the original videos are worth a watch.",
     "countDone": "{n} / {t} done",
@@ -169,6 +173,12 @@
     "copied": "Copied",
     "checkProblems": "The check found these problems; it continues once they are fixed:",
     "moveUp": "Move up",
-    "moveDown": "Move down"
+    "moveDown": "Move down",
+    "search": "Search",
+    "searchPlaceholder": "Search titles, sections and text",
+    "searchEmpty": "Nothing found for “{q}”",
+    "searchCount": "{n} results",
+    "searchMore": "{n} more results; try a more specific word",
+    "searchShort": "Search"
   }
 }

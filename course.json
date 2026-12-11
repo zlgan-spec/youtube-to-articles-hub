@@ -4,32 +4,60 @@
   "brand": "YouTube to Articles Hub",
   "title": "Agent Skill 学习合集",
   "accent": "#ff0033",
-  "playlist": "https://www.youtube.com/@garychenai",
-  "strings": {
-    "playlist": "原视频频道"
-  },
   "repo": "https://github.com/zlgan-spec/youtube-to-articles-hub",
   "addVideo": true,
+  "levels": [
+    {
+      "id": "basics",
+      "title": "入门 · 先弄懂概念"
+    },
+    {
+      "id": "deeper",
+      "title": "进阶 · 拆解具体 Skill"
+    }
+  ],
+  "paths": {
+    "question": "你现在到哪一步了？",
+    "options": [
+      {
+        "id": "new",
+        "label": "刚开始，从入门读起",
+        "required": "all"
+      },
+      {
+        "id": "used",
+        "label": "已经在用 Skill，直接看进阶",
+        "required": [
+          "deeper"
+        ]
+      }
+    ]
+  },
   "lessons": [
     {
       "dir": "content/2026-10-22-claude-code-all-concepts",
-      "short": "Claude Code 概念全拆解"
+      "short": "Claude Code 概念全拆解",
+      "level": "basics"
     },
     {
       "dir": "content/2026-04-25-skill-hands-on-guide",
-      "short": "Skill 完整实战教学"
+      "short": "Skill 完整实战教学",
+      "level": "basics"
     },
     {
       "dir": "content/2026-07-22-grill-me-explained",
-      "short": "拆解 /grill-me"
+      "short": "拆解 /grill-me",
+      "level": "deeper"
     },
     {
       "dir": "content/2026-10-17-matt-pocock-skills-v1-3",
-      "short": "Matt Pocock Skill V1.3"
+      "short": "Matt Pocock Skill V1.3",
+      "level": "deeper"
     },
     {
       "dir": "content/2026-07-26-google-ai-course-mcp-a2a-skills",
-      "short": "MCP、A2A 与 Skill"
+      "short": "MCP、A2A 与 Skill",
+      "level": "deeper"
     }
   ]
 }
