@@ -97,6 +97,7 @@ assert.equal(r.total, 3); assert.equal(r.groups[0][0].kind, 0, 'title hit first'
 assert.equal(r.groups[1][0].kind, 1);
 assert.equal(f.run("snippet('a <b>skill</b> & amp',['skill','amp'])"), 'a &lt;b&gt;<mark>skill</mark>&lt;/b&gt; &amp; <mark>amp</mark>', 'escaped, every term marked');
 assert.equal(f.run("searchFor('skill nothing').total"), 0, 'every term must match');
+assert.equal(JSON.stringify(f.run("termRanges('Skill skills ski',['skill','ski'])")), '[[0,5],[6,11],[13,16]]', 'overlapping matches merge');
 assert.equal(f.run("searchFor('  ').total"), 0);
 
-console.log(`PASS: ${n} articles; automatic progress; unvisited stay unread; monotonic partial progress; 100% finish + confetti; saved position; storage fallback; optional paths; ids stable across reordering; level headings; search ranking and escaping.`);
+console.log(`PASS: ${n} articles; automatic progress; unvisited stay unread; monotonic partial progress; 100% finish + confetti; saved position; storage fallback; optional paths; ids stable across reordering; level headings; search ranking, escaping and match ranges.`);

@@ -367,24 +367,27 @@ function editableContents(){
  try{const msg=sessionStorage.getItem('ytah-saved');if(msg!==null){sessionStorage.removeItem('ytah-saved');setTimeout(()=>toast(msg),300)}}catch(e){}
 }
 
-// Search: titles, section headings and article text, all in this page. Title hits first, then headings, then text.
+// Search: titles, section headings, takeaways and article text, all in this page. Title hits first, then headings, then text.
+// Choosing a result opens the article at the matching paragraph and marks the words there.
 let searchIndex=null;
 function buildSearchIndex(){
  searchIndex=[];
  for(const l of lessons){
-  searchIndex.push({l,section:'',heading:'',kind:0,text:l.title+(l.short!==l.title?' · '+l.short:'')});
-  for(const t of l.takeaways)searchIndex.push({l,section:'',heading:'',kind:2,text:t.replace(/`/g,'')});
+  searchIndex.push({l,section:'',heading:'',kind:0,text:l.title+(l.short!==l.title?' · '+l.short:''),el:$('#title-'+l.id)});
+  const tips=all('#card-'+l.id+' .takeaways li');
+  l.takeaways.forEach((t,n)=>searchIndex.push({l,section:'',heading:'TL;DR',kind:2,text:t.replace(/`/g,''),el:tips[n]}));
   let section='',heading='';
   for(const el of $('#prose-'+l.id).children){
    const text=el.textContent.replace(/\s+/g,' ').trim();if(!text)continue;
-   if(el.tagName==='H3'){section=el.id.slice(l.id.length+1);heading=text;searchIndex.push({l,section,heading,kind:1,text})}
-   else searchIndex.push({l,section,heading,kind:2,text});
+   if(el.tagName==='H3'){section=el.id.slice(l.id.length+1);heading=text;searchIndex.push({l,section,heading,kind:1,text,el})}
+   else searchIndex.push({l,section,heading,kind:2,text,el});
   }
  }
 }
 const SEARCH_LIMIT=30,PER_ARTICLE=4;
+const searchTerms=query=>query.toLowerCase().split(/\s+/).filter(Boolean);
 function searchFor(query){
- const terms=query.toLowerCase().split(/\s+/).filter(Boolean);if(!terms.length)return {groups:[],total:0};
+ const terms=searchTerms(query);if(!terms.length)return {groups:[],total:0,shown:0};
  if(!searchIndex)buildSearchIndex();
  const hits=searchIndex.filter(e=>{const hay=e.text.toLowerCase();return terms.every(t=>hay.includes(t))});
  const byLesson=new Map();
@@ -394,42 +397,78 @@ function searchFor(query){
  for(const list of groups){if(shown>=SEARCH_LIMIT)break;const take=list.slice(0,Math.min(PER_ARTICLE,SEARCH_LIMIT-shown));shown+=take.length;out.push(take)}
  return {groups:out,total:hits.length,shown};
 }
+// Where the terms occur in a text, as sorted, non-overlapping [from,to) ranges.
+function termRanges(text,terms){
+ const low=text.toLowerCase(),ranges=[];
+ for(const t of terms){let i=0;while((i=low.indexOf(t,i))>=0){ranges.push([i,i+t.length]);i+=t.length}}
+ ranges.sort((x,y)=>x[0]-y[0]);const out=[];
+ for(const [f,t] of ranges){const last=out[out.length-1];if(last&&f<last[1])last[1]=Math.max(last[1],t);else out.push([f,t])}
+ return out;
+}
 function snippet(text,terms){
- const lower=text.toLowerCase(),at=Math.max(0,lower.indexOf(terms[0]));
- const start=Math.max(0,at-24),end=Math.min(text.length,at+terms[0].length+60),part=text.slice(start,end),low=part.toLowerCase();
- const ranges=[];for(const t of terms){let i=0;while((i=low.indexOf(t,i))>=0){ranges.push([i,i+t.length]);i+=t.length}}
- ranges.sort((x,y)=>x[0]-y[0]);let html=start?'…':'',pos=0;
- for(const [from,to] of ranges){if(to<=pos)continue;const f=Math.max(from,pos);html+=escapeHTML(part.slice(pos,f))+'<mark>'+escapeHTML(part.slice(f,to))+'</mark>';pos=to}
+ const at=Math.max(0,text.toLowerCase().indexOf(terms[0]));
+ const start=Math.max(0,at-24),end=Math.min(text.length,at+terms[0].length+60),part=text.slice(start,end);
+ let html=start?'…':'',pos=0;
+ for(const [f,t] of termRanges(part,terms)){html+=escapeHTML(part.slice(pos,f))+'<mark>'+escapeHTML(part.slice(f,t))+'</mark>';pos=t}
  return html+escapeHTML(part.slice(pos))+(end<text.length?'…':'');
+}
+function clearSearchMarks(){
+ all('mark.search-mark').forEach(m=>{const p=m.parentNode;m.replaceWith(document.createTextNode(m.textContent));p.normalize()});
+ all('.search-target').forEach(el=>el.classList.remove('search-target'));
+}
+// Wrap the terms in <mark> inside one element, text node by text node (never through innerHTML).
+function markTerms(el,terms){
+ const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[];
+ while(walker.nextNode())nodes.push(walker.currentNode);
+ for(const node of nodes){
+  const text=node.nodeValue,ranges=termRanges(text,terms);if(!ranges.length)continue;
+  const frag=document.createDocumentFragment();let pos=0;
+  for(const [f,t] of ranges){frag.append(text.slice(pos,f));const m=document.createElement('mark');m.className='search-mark';m.textContent=text.slice(f,t);frag.append(m);pos=t}
+  frag.append(text.slice(pos));node.replaceWith(frag);
+ }
+}
+function openHit(h,terms){
+ const href='#'+h.l.id+(h.section?'/'+h.section:'');
+ if(location.hash!==href)history.pushState(null,'',href);
+ clearSearchMarks();
+ jumpTo(h.l.id,h.section||null,false,()=>{
+  if(!h.el||!h.el.isConnected)return;
+  markTerms(h.el,terms);
+  // A heading or title flash is enough; a paragraph also gets centred a third of the way down the screen.
+  h.el.classList.remove('search-target');void h.el.offsetWidth;h.el.classList.add('search-target');
+  if(h.kind!==0)scrollTo({top:Math.max(0,h.el.getBoundingClientRect().top+scrollY-Math.max(readingTop(),innerHeight*.3)),behavior:'instant'});
+ });
 }
 (function(){
  const d=$('#search-dialog'),input=$('#search-input'),box=$('#search-results'),status=$('#search-status'),open=$('#search-open');
  if(!d||!d.showModal)return;
- let active=0;
+ let active=0,flat=[],picked={query:'',index:0};
  const items=()=>[...box.querySelectorAll('.search-hit')];
  const mark=i=>{const list=items();if(!list.length)return;active=(i+list.length)%list.length;list.forEach((a,n)=>a.setAttribute('aria-selected',String(n===active)));list[active].scrollIntoView({block:'nearest'});input.setAttribute('aria-activedescendant',list[active].id)};
  const show=()=>{
-  const q=input.value.trim(),terms=q.toLowerCase().split(/\s+/).filter(Boolean),r=searchFor(q);
+  const q=input.value.trim(),terms=searchTerms(q),r=searchFor(q);flat=[];
   box.innerHTML=r.groups.map(list=>{const l=list[0].l;
    return '<div class="search-group" role="group" aria-label="'+escapeHTML(l.short)+'"><p class="search-article">'+escapeHTML(l.short)+(l.level?'<span>'+escapeHTML(l.level)+'</span>':'')+'</p>'+
-    list.map((h,n)=>'<a class="search-hit" role="option" id="hit-'+l.id+'-'+n+'" href="#'+l.id+(h.section?'/'+h.section:'')+'">'+
-     (h.kind===0?'<strong>'+snippet(h.text,terms)+'</strong>':(h.heading?'<span class="search-section">'+(h.kind===1?snippet(h.heading,terms):escapeHTML(h.heading))+'</span>':'')+(h.kind===2?'<span class="search-text">'+snippet(h.text,terms)+'</span>':''))+'</a>').join('')+'</div>'}).join('');
+    list.map(h=>{const i=flat.push(h)-1;return '<a class="search-hit" role="option" id="hit-'+i+'" data-hit="'+i+'" href="#'+l.id+(h.section?'/'+h.section:'')+'">'+
+     (h.kind===0?'<strong>'+snippet(h.text,terms)+'</strong>':(h.heading?'<span class="search-section">'+(h.kind===1?snippet(h.heading,terms):escapeHTML(h.heading))+'</span>':'')+(h.kind===2?'<span class="search-text">'+snippet(h.text,terms)+'</span>':''))+'</a>'}).join('')+'</div>'}).join('');
   status.textContent=!q?'':!r.total?fmt('searchEmpty',{q}):r.total>r.shown?fmt('searchMore',{n:r.total-r.shown}):fmt('searchCount',{n:r.total});
-  input.removeAttribute('aria-activedescendant');active=0;mark(0);
+  input.removeAttribute('aria-activedescendant');mark(q&&q===picked.query?picked.index:0);
  };
+ // Reopening keeps the last query and selects the result read last, so the next one is one arrow key away.
  const openSearch=()=>{if(d.open||all('dialog[open]').length)return;d.showModal();input.select();show()};
- const go=a=>{const href=a.getAttribute('href');d.close();if(location.hash===href)followHash();else location.hash=href};
+ const go=a=>{const i=Number(a.dataset.hit),h=flat[i];if(!h)return;picked={query:input.value.trim(),index:i};d.close();openHit(h,searchTerms(input.value))};
  if(open)open.addEventListener('click',openSearch);
  input.addEventListener('input',show);
  input.addEventListener('keydown',e=>{
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();mark(active+(e.key==='ArrowDown'?1:-1))}
   else if(e.key==='Enter'){const a=items()[active];if(a){e.preventDefault();go(a)}}
  });
- box.addEventListener('click',e=>{const a=e.target.closest('.search-hit');if(a){e.preventDefault();go(a)}});
+ box.addEventListener('click',e=>{const a=e.target.closest('.search-hit');if(a&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){e.preventDefault();go(a)}});
  d.addEventListener('click',e=>{if(e.target===d)d.close()});
  document.addEventListener('keydown',e=>{
   const typing=e.target&&e.target.closest&&e.target.closest('input,textarea,[contenteditable="true"]');
   if((e.key==='k'||e.key==='K')&&(e.metaKey||e.ctrlKey)){e.preventDefault();openSearch()}
   else if(e.key==='/'&&!typing&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();openSearch()}
+  else if(e.key==='Escape'&&!d.open&&$('mark.search-mark'))clearSearchMarks();
  });
 })();

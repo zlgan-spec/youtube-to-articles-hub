@@ -37,7 +37,7 @@ Video is slow to search and hard to skim. An article version lets people skim, s
 - ➕ **Add videos from the page**: run it locally, paste YouTube links into "Add video", and the articles appear when they are written.
 - ✏️ **Edit the contents in place**: drag to reorder, rename or remove an article, right in the sidebar. Changes save at once.
 - 🪜 **Optional levels**: group articles into levels (say, basics → hands-on → advanced) with a heading for each in the sidebar.
-- 🔍 **Search**: press `/` or ⌘K to search titles, section headings and article text; results are grouped by article and jump to the section.
+- 🔍 **Search**: press `/` or ⌘K to search titles, section headings and article text; results are grouped by article; choosing one opens the article at the matching paragraph with the words marked (Esc clears them).
 - 🧭 **Optional reading paths**: ask readers one question (say, how familiar they are with the topic) and give each answer its own required list.
 - 🌗 **Light and dark**, mobile layout, keyboard accessible, Chinese or English interface.
 - 🪶 **Static and dependency-free**: Python standard library to build, plain HTML/CSS/JS to serve.

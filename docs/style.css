@@ -482,3 +482,8 @@ dialog h2 { font-size:20px;line-height:1.5;font-weight:600;letter-spacing:-.3px 
 .search-status { padding:8px 16px 12px;font-size:12px;line-height:18px;color:var(--muted) }
 .search-status:empty { display:none }
 @media (max-width:640px) { .search-dialog { margin-top:16px } .search-box kbd { display:none } }
+/* After choosing a result: the words stay marked in the article (Esc clears them), the block flashes once. */
+mark.search-mark { padding:0 1px;border-radius:3px;background:color-mix(in srgb,var(--brand) 22%,transparent);color:inherit }
+.search-target { border-radius:6px;animation:search-flash 2.4s ease-out }
+@keyframes search-flash { 0%,30% { background:color-mix(in srgb,var(--brand) 12%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--brand) 12%,transparent) } 100% { background:transparent;box-shadow:0 0 0 6px transparent } }
+@media (prefers-reduced-motion:reduce) { .search-target { animation:none } }
