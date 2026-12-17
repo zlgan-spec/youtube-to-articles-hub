@@ -7,6 +7,9 @@ const LAST=lessons.length-1;
 if('scrollRestoration' in history)history.scrollRestoration='manual';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const validIds=new Set(lessons.map(l=>l.id));
+// Extra pages sit under their article: they open like an article but never count toward progress
+const extras=lessons.flatMap(l=>(l.extras||[]).map(x=>Object.assign({},x,{parent:l,index:l.index+.5,level:'',takeaways:[]})));
+const pages=new Map([...lessons,...extras].map(p=>[p.id,p])),isPage=id=>pages.has(id);
 const PAGE_TITLE=course.title;  // the tab title stays fixed; it does not follow the article
 const ICON={chev:'<svg class="icon chev" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.935 17.567a.8.8 0 0 0 1.132-.002l7-7.026a.8.8 0 0 0-.002-1.132l-7-6.974a.8.8 0 0 0-1.13 1.134l6.434 6.41-6.436 6.458a.8.8 0 0 0 .002 1.132"/></svg>',out:'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>',play:'<svg class="icon play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72a1 1 0 0 0 1.53.85l10.9-6.86a1 1 0 0 0 0-1.7L9.53 4.29A1 1 0 0 0 8 5.14z" fill="currentColor"/></svg>',check:'<svg class="icon check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',close:'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>',left:'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',right:'<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'};
 const escapeHTML=text=>String(text).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -34,7 +37,7 @@ function save(){
  all('[data-save]').forEach(el=>{const message=ok?T.saved:T.cannotSave;if(el.textContent!==message)el.textContent=message});
 }
 function updateProgress(){
- const p=progress(),countText=fmt(hasOptional()||PATHS?'countRequired':'countDone',{n:p.count,t:p.total});$('#course-count').textContent=countText;$('#course-count').title=hasOptional()?fmt('countHintPartial',{t:p.total}):fmt('countHintAll',{t:p.total});$('#course-percent').textContent=p.percent+'%';$('#course-fill').style.width=p.percent+'%';$('#course-progress').setAttribute('aria-valuenow',p.percent);$('#side-count').textContent=countText;$('#side-percent').textContent=p.percent+'%';$('#side-fill').style.width=p.percent+'%';$('#side-track').setAttribute('aria-valuenow',p.percent);
+ const p=progress(),countText=fmt(hasOptional()||PATHS?'countRequired':'countDone',{n:p.count,t:p.total});$('#course-count').textContent=countText;$('#course-count').title=hasOptional()?fmt('countHintPartial',{t:p.total}):fmt('countHintAll',{t:p.total});$('#course-percent').textContent=p.percent+'%';$('#course-fill').style.width=p.percent+'%';$('#course-progress').setAttribute('aria-valuenow',p.percent);$('#side-count').textContent=fmt('sideCount',{n:p.count,t:p.total});$('#side-count').title=countText;$('#side-percent').textContent=p.percent+'%';$('#side-fill').style.width=p.percent+'%';$('#side-track').setAttribute('aria-valuenow',p.percent);
  $('#finish').hidden=p.percent!==100;
  for(const l of lessons){
   const link=$('#nav-'+l.id),value=state.reading[l.id]||0,done=value===100,optional=!isRequired(l);
@@ -48,15 +51,16 @@ function updateProgress(){
   const btn=$('#card-'+l.id+' .complete-btn');if(btn&&btn.dataset.state!==(done?'done':'todo')){btn.dataset.state=done?'done':'todo';btn.innerHTML=done?ICON.check+escapeHTML(T.completed):escapeHTML(T.markComplete);btn.setAttribute('aria-pressed',String(done));btn.title=done?T.undoHint:'';btn.setAttribute('aria-label',done?T.completedAria:T.markCompleteAria)}
   
  }
+ for(const x of extras)$('#nav-'+x.id).setAttribute('aria-current',x.id===activeId?'page':'false');
  const current=lessons.find(l=>l.id===activeId);
  if(current){const n=state.reading[activeId]||0;$('#mobile-menu').setAttribute('aria-label',fmt('menuLabel',{n:current.index+1,read:n}))}
 }
 function render(){
  const total=lessons.length,nth=l=>fmt('nth',{n:String(l.index+1).padStart(2,'0'),t:total});
  let prevLevel='';
- $('#lessons').innerHTML=lessons.map(l=>{const head=l.level&&l.level!==prevLevel?'<p class="level-title">'+escapeHTML(l.level)+'</p>':'';prevLevel=l.level;return head+'<a class="lesson" id="nav-'+l.id+'" href="#'+l.id+'"><span class="lesson-index" aria-hidden="true"><span>'+(l.index+1)+'</span></span><span class="lesson-title">'+escapeHTML(l.short)+ICON.chev+'</span><span class="requirement"></span></a>'}).join('');
+ $('#lessons').innerHTML=lessons.map(l=>{const head=l.level&&l.level!==prevLevel?'<p class="level-title">'+escapeHTML(l.level)+'</p>':'';prevLevel=l.level;return head+'<a class="lesson" id="nav-'+l.id+'" href="#'+l.id+'"><span class="lesson-index" aria-hidden="true"><span>'+(l.index+1)+'</span></span><span class="lesson-title">'+escapeHTML(l.short)+ICON.chev+'</span><span class="requirement"></span></a>'+(l.extras||[]).map(x=>'<a class="lesson-extra" id="nav-'+x.id+'" href="#'+x.id+'"><span class="extra-tag">'+escapeHTML(T.extraTag)+'</span><span class="lesson-title">'+escapeHTML(x.short)+'</span></a>').join('')}).join('');
  $('#article-stream').innerHTML=lessons.map(l=>{
-  const body=$('#body-'+l.id).innerHTML.replace(/id="(section-\d+)"/g,'id="'+l.id+'-$1"').replace(/<h2 /g,'<h3 ').replace(/<\/h2>/g,'</h3>');
+  const body=bodyOf(l);
   const speaker=(l.level?'<span>'+escapeHTML(l.level)+'</span>':'')+(l.speaker?'<span>'+escapeHTML(l.speaker)+'</span>':'');
   let head;
   if(l.videoUrl&&l.hero)head='<div class="video-hero"><img src="'+l.hero+'" alt="" width="1280" height="720" decoding="async" loading="lazy"><div class="hero-top"><h2 class="article-title" id="title-'+l.id+'" tabindex="-1">'+escapeHTML(l.title)+'</h2><div class="article-meta"><span>'+nth(l)+'</span>'+speaker+'<span class="article-kind"></span></div></div><a class="hero-link" href="'+l.videoUrl+'" target="_blank" rel="noopener noreferrer" data-play="'+l.id+'" aria-label="'+escapeHTML(fmt('playAria',{d:l.videoDuration}))+'"><span class="hero-play">'+ICON.play+'</span><span class="hero-duration">'+escapeHTML(fmt('heroDuration',{d:l.videoDuration,r:l.readRange}))+'</span></a></div>';
@@ -65,8 +69,15 @@ function render(){
   const sources=l.videoUrl?'<a class="video-link text-link" href="'+l.videoUrl+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(l.hero?T.watchOnYouTube:fmt('originalVideo',{d:l.videoDuration}))+ICON.chev+'</a><span class="image-hint">'+escapeHTML(T.imageHint)+'</span>':'<span class="image-hint"></span>';
   const tldr=l.takeaways.length?'<section class="takeaways" aria-label="'+escapeHTML(T.takeawaysAria)+'"><h2><span aria-hidden="true">💡</span> TL;DR</h2><ul>'+l.takeaways.map(t=>'<li>'+formatInline(t)+'</li>').join('')+'</ul></section>':'';
   const toc=l.headings.length?'<section class="article-toc" aria-label="Agenda"><h2>Agenda</h2><nav aria-label="'+escapeHTML(T.sections)+'">'+l.headings.map(h=>'<a href="#'+l.id+'/'+h.id+'">'+escapeHTML(h.title)+'</a>').join('')+'</nav></section>':'';
-  return '<section class="reading-article" id="card-'+l.id+'" data-lesson="'+l.id+'" aria-labelledby="title-'+l.id+'">'+head+'<div class="sources">'+sources+'<button class="complete-btn" type="button" data-complete="'+l.id+'"></button></div>'+tldr+toc+'<article class="prose" id="prose-'+l.id+'">'+body+'</article></section>';
+  const more=l.extras&&l.extras.length?'<section class="extra-links" aria-label="'+escapeHTML(T.extraLinks)+'"><h2>'+escapeHTML(T.extraLinks)+'</h2><nav>'+l.extras.map(x=>'<a href="#'+x.id+'"><span class="extra-tag">'+escapeHTML(T.extraTag)+'</span>'+escapeHTML(x.title)+ICON.chev+'</a>').join('')+'</nav></section>':'';
+  return '<section class="reading-article" id="card-'+l.id+'" data-lesson="'+l.id+'" aria-labelledby="title-'+l.id+'">'+head+'<div class="sources">'+sources+'<button class="complete-btn" type="button" data-complete="'+l.id+'"></button></div>'+tldr+toc+'<article class="prose" id="prose-'+l.id+'">'+body+'</article>'+more+'</section>';
+ }).join('')+extras.map(x=>{
+  const p=x.parent,source=x.source?'<div class="sources"><a class="video-link text-link" href="'+escapeHTML(x.source)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(T.source)+ICON.chev+'</a></div>':'';
+  const toc=x.headings.length?'<section class="article-toc" aria-label="Agenda"><h2>Agenda</h2><nav aria-label="'+escapeHTML(T.sections)+'">'+x.headings.map(h=>'<a href="#'+x.id+'/'+h.id+'">'+escapeHTML(h.title)+'</a>').join('')+'</nav></section>':'';
+  return '<section class="reading-article extra-article" id="card-'+x.id+'" data-lesson="'+x.id+'" aria-labelledby="title-'+x.id+'"><div class="article-head"><div class="article-head-copy"><div class="article-meta"><span class="extra-tag">'+escapeHTML(T.extraTag)+'</span><a href="#'+p.id+'">'+escapeHTML(fmt('extraOf',{title:p.short}))+'</a><span>'+escapeHTML(fmt('readMeta',{r:x.readRange}))+'</span></div><h2 class="article-title" id="title-'+x.id+'" tabindex="-1">'+escapeHTML(x.title)+'</h2></div></div>'+source+toc+'<article class="prose" id="prose-'+x.id+'">'+bodyOf(x)+'</article></section>';
  }).join('');
+}
+function bodyOf(p){return $('#body-'+p.id).innerHTML.replace(/id="(section-\d+)"/g,'id="'+p.id+'-$1"').replace(/<h2 /g,'<h3 ').replace(/<\/h2>/g,'</h3>')
 }
 function anchorRange(id,anchorName){
  const headings=all('#prose-'+id+' h3');
@@ -104,20 +115,21 @@ function processReading(keepPosition){
  clearTimeout(saveTimer);saveTimer=setTimeout(save,150);
 }
 function renderRail(){
- const l=lessons.find(x=>x.id===activeId);if(!l)return;
+ const l=pages.get(activeId);if(!l)return;
  const items=[{s:'',t:T.top}].concat(l.headings.map(h=>({s:h.id,t:h.title})));
  $('#toc-rail').innerHTML='<div class="toc-dashes" aria-hidden="true">'+items.map(i=>'<i data-s="'+i.s+'"></i>').join('')+'</div><div class="toc-panel">'+items.map(i=>'<a href="#'+l.id+(i.s?'/'+i.s:'')+'" data-s="'+i.s+'">'+escapeHTML(i.t)+'</a>').join('')+'</div>';
  markRail();
 }
 function markRail(force){const p=state.positions[activeId],cur=force!==undefined?force:(p?p.anchor:'');all('#toc-rail [data-s]').forEach(e=>e.classList.toggle('on',e.dataset.s===cur))}
 function jumpTo(id,section,useSaved=true,afterRestore){
- if(!validIds.has(id))return;
+ if(!isPage(id))return;
  capturePosition();clearTimeout(saveTimer);save();
  activeId=id;state.lastRead=id;restoring=true;const version=++restoreVersion;
  stopVideos();
  all('.reading-article').forEach(card=>card.hidden=card.dataset.lesson!==id);
- const lesson=lessons.find(l=>l.id===id);
- $('#pager').innerHTML=(lesson.index>0?'<a class="previous" href="#'+lessons[lesson.index-1].id+'">'+ICON.left+escapeHTML(T.previous)+'</a>':'<span class="previous disabled" aria-disabled="true">'+ICON.left+escapeHTML(T.previous)+'</span>')+(lesson.index<LAST?'<a class="primary" href="#'+lessons[lesson.index+1].id+'">'+escapeHTML(T.next)+ICON.right+'</a>':'<span class="primary disabled" aria-disabled="true">'+escapeHTML(T.last)+'</span>');
+ const page=pages.get(id),lesson=page.parent||page;
+ // An extra page leads back to its article; the next button goes on as from that article
+ $('#pager').innerHTML=(page.parent?'<a class="previous" href="#'+lesson.id+'">'+ICON.left+escapeHTML(fmt('backTo',{title:lesson.short}))+'</a>':lesson.index>0?'<a class="previous" href="#'+lessons[lesson.index-1].id+'">'+ICON.left+escapeHTML(T.previous)+'</a>':'<span class="previous disabled" aria-disabled="true">'+ICON.left+escapeHTML(T.previous)+'</span>')+(lesson.index<LAST?'<a class="primary" href="#'+lessons[lesson.index+1].id+'">'+escapeHTML(T.next)+ICON.right+'</a>':'<span class="primary disabled" aria-disabled="true">'+escapeHTML(T.last)+'</span>');
  updateProgress();renderRail();document.title=PAGE_TITLE;
  $('#sidebar').classList.remove('open');$('#mobile-menu').setAttribute('aria-expanded','false');
  // A finished article reopens at the top; an unfinished one resumes where it was left
@@ -138,7 +150,7 @@ function followHash(initial=false){
  const [id,section]=location.hash.slice(1).split('/');
  if(id==='main'&&activeId){$('#title-'+activeId).focus();return}
  if(id==='finish'&&progress().percent===100){const show=()=>$('#finish').scrollIntoView({behavior:'instant',block:'start'});if(initial)jumpTo(state.lastRead||scoped()[0].id,null,true,show);else show();return}
- const chosen=validIds.has(id)?id:state.lastRead||scoped()[0].id;
+ const chosen=isPage(id)?id:state.lastRead||scoped()[0].id;
  jumpTo(chosen,initial&&state.positions[chosen]?null:section,true);
 }
 function showDone(){
@@ -179,7 +191,7 @@ if(PATHS){
  $('#close-role').addEventListener('click',()=>$('#role-dialog').close());
  $('#role-dialog').addEventListener('cancel',e=>{if(!state.roleSelected)e.preventDefault()});
  all('[data-role]').forEach(b=>b.addEventListener('click',()=>{
-  const first=!state.roleSelected,explicit=validIds.has(location.hash.slice(1).split('/')[0]);
+  const first=!state.roleSelected,explicit=isPage(location.hash.slice(1).split('/')[0]);
   capturePosition();state.role=b.dataset.role;state.roleSelected=true;updateProgress();save();$('#role-dialog').close();
   if(first&&!explicit){const id=scoped()[0].id;history.replaceState(null,'','#'+id);jumpTo(id,null,false)}
   if(progress().percent===100)celebrate();
@@ -188,7 +200,7 @@ if(PATHS){
 }
 $('#main').addEventListener('click',event=>{
  const link=event.target.closest('a');if(!link||!link.hash||link.target==='_blank'||event.metaKey||event.ctrlKey||event.shiftKey)return;
- const [id,section]=link.hash.slice(1).split('/');if(!validIds.has(id))return;
+ const [id,section]=link.hash.slice(1).split('/');if(!isPage(id))return;
  event.preventDefault();history.pushState(null,'',link.hash);jumpTo(id,section,false);
 });
 $('#lessons').addEventListener('click',event=>{
@@ -372,7 +384,7 @@ function editableContents(){
 let searchIndex=null;
 function buildSearchIndex(){
  searchIndex=[];
- for(const l of lessons){
+ for(const l of pages.values()){
   searchIndex.push({l,section:'',heading:'',kind:0,text:l.title+(l.short!==l.title?' · '+l.short:''),el:$('#title-'+l.id)});
   const tips=all('#card-'+l.id+' .takeaways li');
   l.takeaways.forEach((t,n)=>searchIndex.push({l,section:'',heading:'TL;DR',kind:2,text:t.replace(/`/g,''),el:tips[n]}));
@@ -472,3 +484,17 @@ function openHit(h,terms){
   else if(e.key==='Escape'&&!d.open&&$('mark.search-mark'))clearSearchMarks();
  });
 })();
+// Prompt cards: the icon copies the prompt and turns into a check for a moment; long prompts fold and unfold.
+document.addEventListener('click',async e=>{
+ const copy=e.target.closest&&e.target.closest('.prompt-copy');
+ if(copy){
+  const pre=copy.closest('.prompt-card').querySelector('pre');
+  try{await navigator.clipboard.writeText(pre.textContent)}catch(err){const r=document.createRange();r.selectNodeContents(pre);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);return}
+  copy.classList.add('copied');copy.setAttribute('aria-label',T.promptCopied);clearTimeout(copy._t);
+  copy._t=setTimeout(()=>{copy.classList.remove('copied');copy.setAttribute('aria-label',T.copyPrompt)},1600);return;
+ }
+ const toggle=e.target.closest&&e.target.closest('.prompt-toggle');if(!toggle)return;
+ const card=toggle.closest('.prompt-card'),open=card.classList.toggle('open');
+ toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?T.showLess:T.showFull;
+ if(!open&&card.getBoundingClientRect().top<readingTop())scrollTo({top:card.getBoundingClientRect().top+scrollY-readingTop(),behavior:'instant'});
+});

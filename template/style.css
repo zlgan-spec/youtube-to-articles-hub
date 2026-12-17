@@ -156,8 +156,10 @@ a>.icon:last-child { margin-left:2px }
 .workspace { display:grid;grid-template-columns:var(--nav-width) minmax(0,1fr);column-gap:var(--column-gap);align-items:start;padding-block:24px 48px }
 .sidebar { position:sticky;top:var(--reading-top);max-height:calc(100dvh - var(--reading-top) - 24px);overflow:auto;scrollbar-width:thin;border-right:1px solid var(--line);margin-left:-12px;padding:0 24px 0 0 }
 .side-progress { padding:0 12px;margin-bottom:24px }
-.side-progress-head { display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:13px;line-height:20px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums }
+.side-progress-head { display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px;font-size:13px;line-height:20px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums }
+.side-progress-head h2 { font-size:12px;line-height:20px;font-weight:500;color:var(--muted) }
 .side-progress-head strong { font-weight:500 }
+.side-numbers span { margin-left:2px;font-size:12px;font-weight:400;color:var(--muted) }
 .side-progress .track { height:4px;border-radius:999px }
 .side-progress .track>div { border-radius:999px;transition:width .35s cubic-bezier(.4,0,.2,1) }
 .sidebar-title { padding:0 12px 12px;font-size:12px;line-height:20px;font-weight:500;color:var(--muted) }
@@ -171,6 +173,21 @@ a>.icon:last-child { margin-left:2px }
 .lesson:hover .lesson-title,.lesson:focus-visible .lesson-title { color:var(--accent) }
 .lesson:hover .lesson-title .chev,.lesson:focus-visible .lesson-title .chev { opacity:1;transform:none }
 .lesson[aria-current=page] { background:var(--row-active) }
+/* Extra pages: indented under their article with a tree line and an outlined tag; never part of progress */
+.lesson-extra { position:relative;display:flex;align-items:center;gap:8px;min-height:32px;margin-left:21px;padding:6px 12px 6px 18px;border-radius:8px;font-size:13px;line-height:20px;color:var(--text-2);text-decoration:none }
+.lesson-extra:before { content:"";position:absolute;left:2px;top:-6px;height:calc(50% + 6px);width:9px;border-left:1px solid color-mix(in srgb,var(--muted) 40%,transparent);border-bottom:1px solid color-mix(in srgb,var(--muted) 40%,transparent);border-bottom-left-radius:5px }
+.lesson-extra[aria-current=page] { background:var(--row-active);color:var(--ink) }
+.lesson-extra:hover .lesson-title,.lesson-extra:focus-visible .lesson-title { color:var(--accent) }
+.lesson-extra .lesson-title { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.extra-tag { flex:none;padding:0 5px;border:1px solid var(--line);border-radius:4px;font-size:11px;line-height:16px;font-weight:500;color:var(--muted);white-space:nowrap }
+.extra-article .article-meta a { color:inherit;text-decoration:none }
+.extra-article .article-meta a:hover { color:var(--accent) }
+.extra-links { margin-top:40px;padding-top:24px;border-top:1px solid var(--line) }
+.extra-links h2 { margin-bottom:8px;font-size:13px;line-height:20px;font-weight:600;color:var(--muted) }
+.extra-links nav { display:flex;flex-direction:column;gap:4px }
+.extra-links a { display:flex;align-items:center;gap:8px;padding:6px 0;color:var(--ink);font-size:15px;line-height:24px;text-decoration:none }
+.extra-links a:hover { color:var(--accent) }
+.extra-links .chev { width:14px;height:14px;opacity:.6 }
 .lesson-title { min-width:0;font-size:13px;line-height:20px;font-weight:500;overflow-wrap:anywhere }
 .lesson-index { display:grid;place-items:center;position:relative;width:20px;height:20px;border-radius:50%;background:conic-gradient(var(--accent) var(--read,0%),var(--ring) 0);color:var(--index-ink);font-size:10px;line-height:20px }
 .lesson-index:before { content:"";position:absolute;inset:1.5px;background:var(--bg);border-radius:50% }
@@ -263,6 +280,19 @@ a>.icon:last-child { margin-left:2px }
 .prose code,.takeaways code { padding:2px 4px;border-radius:4px;background:var(--surface);font:13px ui-monospace,SFMono-Regular,monospace }
 .prose pre { margin:14px 0 18px;overflow:auto;padding:16px;border-radius:8px;background:var(--surface);font:13px/1.55 ui-monospace,SFMono-Regular,monospace;overflow-wrap:normal }
 .prose pre code { padding:0;background:none;font:inherit;white-space:pre }
+/* Prompt cards: ```prompt blocks. Icon copy button top right; long prompts fold */
+.prose .prompt-card { margin:14px 0 18px;border:1px solid var(--line);border-radius:10px;background:var(--surface) }
+.prompt-head { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 0 16px;font-size:12px;line-height:20px;font-weight:600;color:var(--muted) }
+.prose .prompt-card pre { margin:0;padding:8px 16px 16px;background:none }
+.prose .prompt-card pre code { white-space:pre-wrap;overflow-wrap:anywhere }
+.prompt-copy { display:grid;flex:none;place-items:center;width:26px;height:26px;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:pointer }
+.prompt-copy:hover,.prompt-copy:focus-visible { background:var(--surface-hover);color:var(--ink) }
+.prompt-copy .icon { width:16px;height:16px }
+.prompt-copy .check,.prompt-copy.copied .copy-icon { display:none }
+.prompt-copy.copied .check { display:block;color:var(--accent) }
+.prose .prompt-card.is-long:not(.open) pre { max-height:240px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 55%,transparent);mask-image:linear-gradient(#000 55%,transparent) }
+.prompt-toggle { display:block;margin:0 auto 12px;padding:4px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text-2);font-size:12px;line-height:18px;cursor:pointer }
+.prompt-toggle:hover { color:var(--accent) }
 .reader-footer { display:flex;justify-content:space-between;gap:16px;margin-top:16px;font-size:12px;line-height:16px;color:var(--muted) }
 /* Finish section and TL;DR share the same grey callout. */
 .finish { margin-top:24px;padding:20px 24px;border-radius:8px;background:var(--surface);scroll-margin-top:var(--reading-top) }

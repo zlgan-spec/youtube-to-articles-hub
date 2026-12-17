@@ -36,6 +36,7 @@ Video is slow to search and hard to skim. An article version lets people skim, s
 - ▶️ **Watch in place**: the cover plays the original video on the page and remembers where you stopped.
 - ➕ **Add videos from the page**: run it locally, paste YouTube links into "Add video", and the articles appear when they are written.
 - ✏️ **Edit the contents in place**: drag to reorder, rename or remove an article, right in the sidebar. Changes save at once.
+- 🧩 **Extra pages and prompt cards**: hang extra pages (a tool list, a prompt set, a deeper dive) under an article; they sit indented in the sidebar and don't count toward progress. Prompts get a card with a one-click copy icon, and long ones fold.
 - 🪜 **Optional levels**: group articles into levels (say, basics → hands-on → advanced) with a heading for each in the sidebar.
 - 🔍 **Search**: press `/` or ⌘K to search titles, section headings and article text; results are grouped by article; choosing one opens the article at the matching paragraph with the words marked (Esc clears them).
 - 🧭 **Optional reading paths**: ask readers one question (say, how familiar they are with the topic) and give each answer its own required list.
@@ -83,6 +84,22 @@ No subtitles on a video? Bring a transcript with timestamps from any speech-to-t
 
 In the local page, hover an article in the sidebar: drag the grip on the left to move it, or click **⋯** to rename or remove it. Every change saves to `course.json` and rebuilds the site immediately. Removed articles move to `content/_trash/`, so nothing is lost.
 
+## Extra pages and prompt cards
+
+To add an extra page to an article, put `extra-1.md`, `extra-2.md`, … next to its `article.md`:
+
+```yaml
+---
+title: Practice: write your first skill with two prompts
+short: Practice prompts
+source: https://…
+---
+```
+
+`short` (the sidebar label) and `source` (a link to the original material) are optional. The body uses the same Markdown as articles. Extra pages appear under their article in the sidebar and at the end of it under "Further reading"; they have no takeaways and never count toward progress.
+
+In any article or extra page, a fenced block opened with `` ```prompt <title> `` becomes a prompt card: the icon at the top right copies the prompt, and prompts longer than about 12 lines start folded with a "Show full prompt" button. Example: [content/2026-04-25-skill-hands-on-guide/extra-1.md](content/2026-04-25-skill-hands-on-guide/extra-1.md).
+
 ## Configuration
 
 Everything is in `course.json`:
@@ -119,7 +136,7 @@ The build writes the site to `docs/`. The online version is read-only: adding an
 
 ```
 course.json            the course: title, color, lesson order
-content/<lesson>/      article.md, transcript.md, cover.jpg, figures/
+content/<lesson>/      article.md, transcript.md, cover.jpg, figures/, optional extra-<n>.md
 template/              page HTML, CSS, JS and interface strings
 scripts/               serve (local app), fetch_video, frames, check, build, test-page
 guides/                article style, levels and reading paths

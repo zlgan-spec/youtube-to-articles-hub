@@ -24,6 +24,12 @@ ARROW = ('<svg class="icon arrow" viewBox="0 0 20 20" fill="currentColor" aria-h
          '<path fill-rule="evenodd" clip-rule="evenodd" d="M1.19995 10.0031C1.19995 9.5613 1.55812 9.20312 1.99995 9.20312H16C16.4418 9.20312 16.8 9.5613 16.8 10.0031C16.8 10.445 16.4418 10.8031 16 10.8031H1.99995C1.55812 10.8031 1.19995 10.445 1.19995 10.0031Z"/></svg>')
 CLOSE = ('<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
          'stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>')
+COPY = ('<svg class="icon copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+        'stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></svg>'
+        '<svg class="icon check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+        'stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
+PROMPT_FOLD_ROWS = 12  # longer prompts start folded, with a "show full prompt" button
+EXTRA_FILE = re.compile(r'extra-(\d+)\.md')
 THEME_SCRIPT = ("try{var t=localStorage.getItem('articles-hub-theme');if(t!=='dark'&&t!=='light')"
                 "t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}"
                 "catch(e){document.documentElement.dataset.theme='light'}")
@@ -111,14 +117,26 @@ def minutes_label(duration, strings):
     return strings['minutes'].replace('{m}', str(total))
 
 
-def render_article(body, src_dir, public_dir, where):
+def prompt_card(info, code, T):
+    """A fenced block opened with ```prompt <title> becomes a card with a copy button; long ones start folded."""
+    title = info[len('prompt'):].strip() or T['promptLabel']
+    # Rows as shown: about 90 columns a row, wide (CJK) characters take two
+    rows = sum(max(1, -(-sum(2 if ord(c) > 0x2E80 else 1 for c in line) // 90)) for line in code.rstrip().split('\n'))
+    long = rows > PROMPT_FOLD_ROWS
+    toggle = f'<button class="prompt-toggle" type="button" aria-expanded="false">{esc(T["showFull"])}</button>' if long else ''
+    return (f'<div class="prompt-card{" is-long" if long else ""}"><div class="prompt-head"><span class="prompt-title">{html.escape(title)}</span>'
+            f'<button class="prompt-copy" type="button" aria-label="{esc(T["copyPrompt"])}" title="{esc(T["copyPrompt"])}">{COPY}</button></div>'
+            f'<pre><code>{html.escape(code.rstrip())}</code></pre>{toggle}</div>')
+
+
+def render_article(body, src_dir, public_dir, where, T):
     """Markdown subset used by the articles -> HTML. Copies the figures it references into public_dir."""
     code_blocks = []
 
     def protect(m):
-        code_blocks.append(m[1])
+        code_blocks.append((m[1].strip(), m[2]))
         return f'\n\nFENCEDBLOCK{len(code_blocks) - 1}\n\n'
-    body = re.sub(r'```[^\n]*\n([\s\S]*?)```', protect, body)
+    body = re.sub(r'```([^\n]*)\n([\s\S]*?)```', protect, body)
     parts, headings, figures = [], [], 0
     for b in re.split(r'\n\s*\n', body.strip()):
         b = b.strip()
@@ -127,7 +145,11 @@ def render_article(body, src_dir, public_dir, where):
         if b.startswith('>') and ('👉' in b or 'youtube.com' in b) and b.count('\n') <= 2:
             continue  # the header block (video link + adaptation note) is shown by the page itself
         if re.fullmatch(r'FENCEDBLOCK\d+', b):
-            parts.append('<pre><code>' + html.escape(code_blocks[int(b[11:])].rstrip()) + '</code></pre>')
+            info, code = code_blocks[int(b[11:])]
+            if info == 'prompt' or info.startswith('prompt '):
+                parts.append(prompt_card(info, code, T))
+            else:
+                parts.append('<pre><code>' + html.escape(code.rstrip()) + '</code></pre>')
             continue
         image = re.fullmatch(r'\[!\[([^\]]*)\]\(([^)]+)\)\]\((https://[^)]+)\)', b) or re.fullmatch(r'!\[([^\]]*)\]\(([^)]+)\)()', b)
         if image:
@@ -192,7 +214,7 @@ def main():
         if 'title' not in meta:
             fail(f'{entry["dir"]}: front matter needs a title')
         public_dir = OUT / 'content' / folder.name
-        rendered, headings, figures = render_article(body, folder, public_dir, entry['dir'])
+        rendered, headings, figures = render_article(body, folder, public_dir, entry['dir'], T)
         video = meta.get('video', '')
         vid = VIDEO_ID.search(video)
         if video and not vid:
@@ -219,6 +241,22 @@ def main():
         lessons.append(lesson)
         templates.append(f'<template id="body-{lesson["id"]}">{rendered}</template>')
         stats.append((folder.name, len(headings), figures, lesson['readRange']))
+        # Extra pages: extra-1.md, extra-2.md… next to article.md. Listed under the article, not counted in progress.
+        lesson['extras'] = []
+        for extra in sorted((f for f in folder.iterdir() if EXTRA_FILE.fullmatch(f.name)), key=lambda f: int(EXTRA_FILE.fullmatch(f.name)[1])):
+            where = f'{entry["dir"]}/{extra.name}'
+            xmeta, xbody = front_matter(extra.read_text(encoding='utf-8'), where)
+            if 'title' not in xmeta:
+                fail(f'{where}: front matter needs a title')
+            source = xmeta.get('source', '')
+            if source and not source.startswith('https://'):
+                fail(f'{where}: "source" must be a https:// link')
+            xrendered, xheadings, xfigures = render_article(xbody, folder, public_dir, where, T)
+            x = {'id': f'{lesson["id"]}-{extra.stem}', 'title': xmeta['title'], 'short': xmeta.get('short') or xmeta['title'],
+                 'source': source, 'headings': xheadings, 'readRange': str(read_minutes(xbody, lang))}
+            lesson['extras'].append(x)
+            templates.append(f'<template id="body-{x["id"]}">{xrendered}</template>')
+            stats.append((f'  {extra.name}', len(xheadings), xfigures, x['readRange']))
 
     paths = course.get('paths')
     if paths:

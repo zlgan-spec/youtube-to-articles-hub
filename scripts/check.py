@@ -5,13 +5,14 @@
 
 Checks: front matter fields, three takeaways, numbered section headings, every figure exists and is used,
 every figure links back to its own video, and the jump time is at or a little before the frame time.
+Extra pages (extra-1.md, …) need a title; their figures must exist, have alt text and count as used.
 """
 import json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts'))
-from build import front_matter, VIDEO_ID  # noqa: E402
+from build import front_matter, VIDEO_ID, EXTRA_FILE  # noqa: E402
 
 FIG = re.compile(r'\[!\[([^\]]*)\]\(([^)]+)\)\]\(([^)]+)\)|!\[([^\]]*)\]\(([^)]+)\)')
 
@@ -77,6 +78,25 @@ def check_lesson(entry, problems):
                     problems.append(f'{where}: {rel} jumps to {jump}s, after the frame at {frame}s')
                 elif frame - jump > 90:
                     problems.append(f'{where}: {rel} jumps to {jump}s, more than 90 s before the frame at {frame}s')
+    for extra in sorted(f for f in folder.iterdir() if EXTRA_FILE.fullmatch(f.name)):
+        xwhere = f'{where}/{extra.name}'
+        try:
+            xmeta, xbody = front_matter(extra.read_text(encoding='utf-8'), xwhere)
+        except SystemExit as e:
+            problems.append(str(e))
+            continue
+        if 'title' not in xmeta:
+            problems.append(f'{xwhere}: front matter needs "title"')
+        if xmeta.get('source') and not xmeta['source'].startswith('https://'):
+            problems.append(f'{xwhere}: "source" must be a https:// link')
+        for m in FIG.finditer(xbody):
+            alt, rel = (m[1], m[2]) if m[2] else (m[4], m[5])
+            src = (folder / rel).resolve()
+            used.add(src)
+            if not src.exists():
+                problems.append(f'{xwhere}: image not found: {rel}')
+            if not alt.strip():
+                problems.append(f'{xwhere}: image without a description (alt text): {rel}')
     figures = folder / 'figures'
     if figures.exists():
         for img in figures.iterdir():

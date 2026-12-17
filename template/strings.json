@@ -88,7 +88,18 @@
     "searchEmpty": "没找到「{q}」",
     "searchCount": "{n} 处结果",
     "searchMore": "还有 {n} 处结果，换个更具体的词试试",
-    "searchShort": "搜索"
+    "searchShort": "搜索",
+    "sideCount": "（{n}/{t}）",
+    "extraTag": "拓展",
+    "extraOf": "配套：{title}",
+    "extraLinks": "拓展阅读",
+    "backTo": "返回：{title}",
+    "source": "原文",
+    "promptLabel": "Prompt",
+    "copyPrompt": "复制提示词",
+    "promptCopied": "已复制",
+    "showFull": "展开完整提示词",
+    "showLess": "收起"
   },
   "en": {
     "htmlLang": "en",
@@ -179,6 +190,17 @@
     "searchEmpty": "Nothing found for “{q}”",
     "searchCount": "{n} results",
     "searchMore": "{n} more results; try a more specific word",
-    "searchShort": "Search"
+    "searchShort": "Search",
+    "sideCount": "({n}/{t})",
+    "extraTag": "Extra",
+    "extraOf": "Goes with: {title}",
+    "extraLinks": "Further reading",
+    "backTo": "Back to: {title}",
+    "source": "Source",
+    "promptLabel": "Prompt",
+    "copyPrompt": "Copy prompt",
+    "promptCopied": "Copied",
+    "showFull": "Show full prompt",
+    "showLess": "Show less"
   }
 }
