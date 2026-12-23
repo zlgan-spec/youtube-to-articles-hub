@@ -26,7 +26,7 @@ Most people add videos from the local page (`python3 scripts/serve.py`). It runs
 | A topic page they want to write by hand (no video) | Create `content/<slug>/article.md` without `video`, add it to `course.json`, steps 4–5 |
 | "Change the look / title / color / required reading" | `course.json` only; see README "Configuration" |
 | "Split the course into levels" or "add a reading path" | [guides/levels.md](guides/levels.md), then `course.json` |
-| Extra material for one article (a tool list, a prompt set, a deeper dive) | `content/<lesson>/extra-<n>.md` with `title` (and optional `short`, `source`) in front matter, prompts in `` ```prompt <title> `` blocks; README "Extra pages and prompt cards", then step 5's commands. Do not touch `course.json` |
+| Extra material for one article (a tool list, a prompt set, a deeper dive) | `content/<lesson>/extra-<n>.md` with `title` (and optional `short`, `source`) in front matter, prompts in `` ```prompt <title> `` blocks, callouts as `> [!NOTE]` / `> [!TIP]` / `> [!IMPORTANT]` quotes; README "Extra pages, prompt cards and callouts" and the example in `guides/extra-page-example.md`, then step 5's commands. Do not touch `course.json` |
 
 ## Steps
 

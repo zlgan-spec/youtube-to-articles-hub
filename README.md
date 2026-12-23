@@ -36,7 +36,7 @@ Video is slow to search and hard to skim. An article version lets people skim, s
 - ▶️ **Watch in place**: the cover plays the original video on the page and remembers where you stopped.
 - ➕ **Add videos from the page**: run it locally, paste YouTube links into "Add video", and the articles appear when they are written.
 - ✏️ **Edit the contents in place**: drag to reorder, rename or remove an article, right in the sidebar. Changes save at once.
-- 🧩 **Extra pages and prompt cards**: hang extra pages (a tool list, a prompt set, a deeper dive) under an article; they sit indented in the sidebar and don't count toward progress. Prompts get a card with a one-click copy icon, and long ones fold.
+- 🧩 **Extra pages, prompt cards and callouts**: hang extra pages (a tool list, a prompt set, a deeper dive) under an article; they sit under it in the sidebar, folded until you open that article, and don't count toward progress. Prompts get a card with a one-click copy icon, and long ones fold. Callouts mark a lead-in, a reminder or the one thing not to skip.
 - 🪜 **Optional levels**: group articles into levels (say, basics → hands-on → advanced) with a heading for each in the sidebar.
 - 🔍 **Search**: press `/` or ⌘K to search titles, section headings and article text; results are grouped by article; choosing one opens the article at the matching paragraph with the words marked (Esc clears them).
 - 🧭 **Optional reading paths**: ask readers one question (say, how familiar they are with the topic) and give each answer its own required list.
@@ -84,7 +84,7 @@ No subtitles on a video? Bring a transcript with timestamps from any speech-to-t
 
 In the local page, hover an article in the sidebar: drag the grip on the left to move it, or click **⋯** to rename or remove it. Every change saves to `course.json` and rebuilds the site immediately. Removed articles move to `content/_trash/`, so nothing is lost.
 
-## Extra pages and prompt cards
+## Extra pages, prompt cards and callouts
 
 To add an extra page to an article, put `extra-1.md`, `extra-2.md`, … next to its `article.md`:
 
@@ -96,9 +96,24 @@ source: https://…
 ---
 ```
 
-`short` (the sidebar label) and `source` (a link to the original material) are optional. The body uses the same Markdown as articles. Extra pages appear under their article in the sidebar and at the end of it under "Further reading"; they have no takeaways and never count toward progress.
+`short` (the sidebar label) and `source` (a link to the original material) are optional. The body uses the same Markdown as articles. Extra pages appear under their article in the sidebar and at the end of it under "Further reading"; they have no takeaways and never count toward progress. In the sidebar they stay folded: opening an article unfolds its extra pages, and the chevron after its title folds or unfolds them without leaving the page you are on.
 
-In any article or extra page, a fenced block opened with `` ```prompt <title> `` becomes a prompt card: the icon at the top right copies the prompt, and prompts longer than about 12 lines start folded with a "Show full prompt" button. Example: [content/2026-04-25-skill-hands-on-guide/extra-1.md](content/2026-04-25-skill-hands-on-guide/extra-1.md).
+In any article or extra page, a fenced block opened with `` ```prompt <title> `` becomes a prompt card: the icon at the top right copies the prompt, and prompts longer than about 12 lines start folded with a "Show full prompt" button. The title is optional, and placeholders written as `<name>` are tinted.
+
+A quote that opens with one of these markers becomes a callout (the same syntax GitHub uses for alerts):
+
+```markdown
+> [!NOTE]
+> A lead-in on a grey ground. As the first block of an extra page it sits above the Agenda.
+
+> [!TIP]
+> **Tip:** a reminder on a green ground. `[!WARNING]` looks the same.
+
+> [!IMPORTANT]
+> **Important:** the one thing not to skip, on an orange ground.
+```
+
+A full extra page to copy from (in Chinese): [guides/extra-page-example.md](guides/extra-page-example.md). The demo course has no extra pages; put the file next to an article as `extra-1.md` to see it.
 
 ## Configuration
 

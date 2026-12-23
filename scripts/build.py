@@ -28,6 +28,8 @@ COPY = ('<svg class="icon copy-icon" viewBox="0 0 24 24" fill="none" stroke="cur
         'stroke-linejoin="round" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="2.2"/><path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8"/></svg>'
         '<svg class="icon check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
         'stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
+# Callouts: a quote that opens with > [!NOTE], > [!TIP], > [!WARNING] or > [!IMPORTANT] (the GitHub alert syntax)
+CALLOUTS = {'NOTE': ('note', '💬'), 'TIP': ('callout', '⚠️'), 'WARNING': ('callout', '⚠️'), 'IMPORTANT': ('callout is-important', '📌')}
 PROMPT_FOLD_ROWS = 12  # longer prompts start folded, with a "show full prompt" button
 EXTRA_FILE = re.compile(r'extra-(\d+)\.md')
 THEME_SCRIPT = ("try{var t=localStorage.getItem('articles-hub-theme');if(t!=='dark'&&t!=='light')"
@@ -119,14 +121,18 @@ def minutes_label(duration, strings):
 
 def prompt_card(info, code, T):
     """A fenced block opened with ```prompt <title> becomes a card with a copy button; long ones start folded."""
-    title = info[len('prompt'):].strip() or T['promptLabel']
+    title = info[len('prompt'):].strip()
     # Rows as shown: about 90 columns a row, wide (CJK) characters take two
     rows = sum(max(1, -(-sum(2 if ord(c) > 0x2E80 else 1 for c in line) // 90)) for line in code.rstrip().split('\n'))
     long = rows > PROMPT_FOLD_ROWS
-    toggle = f'<button class="prompt-toggle" type="button" aria-expanded="false">{esc(T["showFull"])}</button>' if long else ''
-    return (f'<div class="prompt-card{" is-long" if long else ""}"><div class="prompt-head"><span class="prompt-title">{html.escape(title)}</span>'
+    toggle = (f'<button class="prompt-toggle" type="button" aria-expanded="false"><span>{esc(T["showFull"])}</span>'
+              '<i class="tri" aria-hidden="true"></i></button>') if long else ''
+    label = f'<p class="prompt-title">{html.escape(title)}</p>' if title else ''
+    # <placeholder> tokens get a tint; copying still gives plain text
+    text = re.sub(r'&lt;/?[A-Za-z][\w-]*&gt;', lambda m: f'<span class="tok">{m[0]}</span>', html.escape(code.rstrip(), quote=False))
+    return (f'<div class="prompt-card{" is-long" if long else ""}"><div class="prompt-head">'
             f'<button class="prompt-copy" type="button" aria-label="{esc(T["copyPrompt"])}" title="{esc(T["copyPrompt"])}">{COPY}</button></div>'
-            f'<pre><code>{html.escape(code.rstrip())}</code></pre>{toggle}</div>')
+            f'{label}<div class="prompt-body"><pre><code>{text}</code></pre></div>{toggle}</div>')
 
 
 def render_article(body, src_dir, public_dir, where, T):
@@ -173,7 +179,14 @@ def render_article(body, src_dir, public_dir, where, T):
             parts.append(f'<h4>{inline(b[4:].strip())}</h4>')
         elif b.startswith('>'):
             text = '\n'.join(re.sub(r'^>\s?', '', l) for l in b.splitlines())
-            parts.append('<blockquote>' + inline(text).replace('\n', '<br>') + '</blockquote>')
+            kind = re.match(r'\[!(' + '|'.join(CALLOUTS) + r')\]\s*\n?', text)
+            if kind:
+                cls, icon = CALLOUTS[kind[1]]
+                name = cls.split()[0]
+                paras = ''.join('<p>' + inline(p.replace('\n', ' ')) + '</p>' for p in re.split(r'\n\s*\n', text[kind.end():].strip()) if p.strip())
+                parts.append(f'<section class="{cls}"><span class="{name}-icon" aria-hidden="true">{icon}</span><div class="{name}-body">{paras}</div></section>')
+            else:
+                parts.append('<blockquote>' + inline(text).replace('\n', '<br>') + '</blockquote>')
         elif re.match(r'^\d+\. ', b):
             items = re.split(r'\n(?=\d+\. )', b)
             parts.append('<ol>' + ''.join('<li>' + inline(re.sub(r'^\d+\. ', '', l).replace('\n', ' ')) + '</li>' for l in items) + '</ol>')

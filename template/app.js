@@ -44,7 +44,7 @@ function updateProgress(){
   link.classList.toggle('done',done);link.classList.toggle('excluded',optional);link.setAttribute('aria-current',l.id===activeId?'page':'false');
   link.setAttribute('aria-label',fmt('navLabel',{n:l.index+1,title:l.title,optional:optional?T.optionalSuffix:'',read:value}));
   link.title=fmt('navTitle',{title:l.title,read:value});link.style.setProperty('--read',value+'%');
-  const mark=link.querySelector('.lesson-index span'),want=done?'done':String(l.index+1);if(mark.dataset.state!==want){mark.dataset.state=want;if(done)mark.innerHTML=ICON.check;else mark.textContent=l.index+1}
+  const mark=link.querySelector('.lesson-index span'),want=String(l.index+1);if(!link.classList.contains('just-completed')&&mark.dataset.state!==want){mark.dataset.state=want;mark.textContent=want}
   const label=optional?T.optional:T.required,showTag=hasOptional();
   link.querySelector('.requirement').textContent=label;link.querySelector('.requirement').hidden=!showTag;link.querySelector('.requirement').classList.toggle('emphasis',showTag&&!optional);
   $('#card-'+l.id+' .article-kind').textContent=PATHS?label:'';
@@ -55,10 +55,21 @@ function updateProgress(){
  const current=lessons.find(l=>l.id===activeId);
  if(current){const n=state.reading[activeId]||0;$('#mobile-menu').setAttribute('aria-label',fmt('menuLabel',{n:current.index+1,read:n}))}
 }
+// The article just finished: its number turns into a check for about a second, then comes back. Only at that moment; a reload shows the number
+function flashDone(id){
+ const link=$('#nav-'+id),mark=link.querySelector('.lesson-index span');
+ link.classList.add('just-completed');mark.dataset.state='check';mark.innerHTML=ICON.check;
+ clearTimeout(link._flash);link._flash=setTimeout(()=>{link.classList.remove('just-completed');updateProgress();mark.classList.add('num-in');mark.addEventListener('animationend',()=>mark.classList.remove('num-in'),{once:true})},1100);
+}
+// Extra pages stay folded in the contents; only one article's are open at a time
+function openSubs(parentId){
+ for(const x of extras)$('#nav-'+x.id).classList.toggle('open',x.parent.id===parentId);
+ for(const l of lessons)if((l.extras||[]).length){const a=$('#nav-'+l.id),on=l.id===parentId;a.classList.toggle('sub-open',on);a.setAttribute('aria-expanded',String(on))}
+}
 function render(){
  const total=lessons.length,nth=l=>fmt('nth',{n:String(l.index+1).padStart(2,'0'),t:total});
  let prevLevel='';
- $('#lessons').innerHTML=lessons.map(l=>{const head=l.level&&l.level!==prevLevel?'<p class="level-title">'+escapeHTML(l.level)+'</p>':'';prevLevel=l.level;return head+'<a class="lesson" id="nav-'+l.id+'" href="#'+l.id+'"><span class="lesson-index" aria-hidden="true"><span>'+(l.index+1)+'</span></span><span class="lesson-title">'+escapeHTML(l.short)+ICON.chev+'</span><span class="requirement"></span></a>'+(l.extras||[]).map(x=>'<a class="lesson-extra" id="nav-'+x.id+'" href="#'+x.id+'"><span class="extra-tag">'+escapeHTML(T.extraTag)+'</span><span class="lesson-title">'+escapeHTML(x.short)+'</span></a>').join('')}).join('');
+ $('#lessons').innerHTML=lessons.map(l=>{const head=l.level&&l.level!==prevLevel?'<p class="level-title">'+escapeHTML(l.level)+'</p>':'';prevLevel=l.level;return head+'<a class="lesson'+((l.extras||[]).length?' has-sub':'')+'" id="nav-'+l.id+'" href="#'+l.id+'"><span class="lesson-index" aria-hidden="true"><span>'+(l.index+1)+'</span></span><span class="lesson-title">'+escapeHTML(l.short)+ICON.chev+'</span><span class="requirement"></span></a>'+(l.extras||[]).map((x,i)=>'<a class="lesson-extra'+(i===0?' first':'')+(i===l.extras.length-1?' last':'')+'" id="nav-'+x.id+'" href="#'+x.id+'"><span class="extra-tag">'+escapeHTML(T.extraTag)+'</span><span class="lesson-extra-title">'+escapeHTML(x.short)+'</span></a>').join('')}).join('');
  $('#article-stream').innerHTML=lessons.map(l=>{
   const body=bodyOf(l);
   const speaker=(l.level?'<span>'+escapeHTML(l.level)+'</span>':'')+(l.speaker?'<span>'+escapeHTML(l.speaker)+'</span>':'');
@@ -69,12 +80,13 @@ function render(){
   const sources=l.videoUrl?'<a class="video-link text-link" href="'+l.videoUrl+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(l.hero?T.watchOnYouTube:fmt('originalVideo',{d:l.videoDuration}))+ICON.chev+'</a><span class="image-hint">'+escapeHTML(T.imageHint)+'</span>':'<span class="image-hint"></span>';
   const tldr=l.takeaways.length?'<section class="takeaways" aria-label="'+escapeHTML(T.takeawaysAria)+'"><h2><span aria-hidden="true">💡</span> TL;DR</h2><ul>'+l.takeaways.map(t=>'<li>'+formatInline(t)+'</li>').join('')+'</ul></section>':'';
   const toc=l.headings.length?'<section class="article-toc" aria-label="Agenda"><h2>Agenda</h2><nav aria-label="'+escapeHTML(T.sections)+'">'+l.headings.map(h=>'<a href="#'+l.id+'/'+h.id+'">'+escapeHTML(h.title)+'</a>').join('')+'</nav></section>':'';
-  const more=l.extras&&l.extras.length?'<section class="extra-links" aria-label="'+escapeHTML(T.extraLinks)+'"><h2>'+escapeHTML(T.extraLinks)+'</h2><nav>'+l.extras.map(x=>'<a href="#'+x.id+'"><span class="extra-tag">'+escapeHTML(T.extraTag)+'</span>'+escapeHTML(x.title)+ICON.chev+'</a>').join('')+'</nav></section>':'';
+  const more=l.extras&&l.extras.length?'<section class="extra-links" aria-label="'+escapeHTML(T.extraLinks)+'"><h2>'+escapeHTML(T.extraLinks)+'</h2><nav>'+l.extras.map(x=>'<a href="#'+x.id+'">'+escapeHTML(x.title)+'</a>').join('')+'</nav></section>':'';
   return '<section class="reading-article" id="card-'+l.id+'" data-lesson="'+l.id+'" aria-labelledby="title-'+l.id+'">'+head+'<div class="sources">'+sources+'<button class="complete-btn" type="button" data-complete="'+l.id+'"></button></div>'+tldr+toc+'<article class="prose" id="prose-'+l.id+'">'+body+'</article>'+more+'</section>';
  }).join('')+extras.map(x=>{
   const p=x.parent,source=x.source?'<div class="sources"><a class="video-link text-link" href="'+escapeHTML(x.source)+'" target="_blank" rel="noopener noreferrer">'+escapeHTML(T.source)+ICON.chev+'</a></div>':'';
   const toc=x.headings.length?'<section class="article-toc" aria-label="Agenda"><h2>Agenda</h2><nav aria-label="'+escapeHTML(T.sections)+'">'+x.headings.map(h=>'<a href="#'+x.id+'/'+h.id+'">'+escapeHTML(h.title)+'</a>').join('')+'</nav></section>':'';
-  return '<section class="reading-article extra-article" id="card-'+x.id+'" data-lesson="'+x.id+'" aria-labelledby="title-'+x.id+'"><div class="article-head"><div class="article-head-copy"><div class="article-meta"><span class="extra-tag">'+escapeHTML(T.extraTag)+'</span><a href="#'+p.id+'">'+escapeHTML(fmt('extraOf',{title:p.short}))+'</a><span>'+escapeHTML(fmt('readMeta',{r:x.readRange}))+'</span></div><h2 class="article-title" id="title-'+x.id+'" tabindex="-1">'+escapeHTML(x.title)+'</h2></div></div>'+source+toc+'<article class="prose" id="prose-'+x.id+'">'+bodyOf(x)+'</article></section>';
+  let body=bodyOf(x),lead='';const note=body.match(/^<section class="note">[\s\S]*?<\/section>\s*/);if(note){lead='<div class="prose">'+note[0]+'</div>';body=body.slice(note[0].length)}
+  return '<section class="reading-article extra-article" id="card-'+x.id+'" data-lesson="'+x.id+'" aria-labelledby="title-'+x.id+'"><div class="article-head"><div class="article-head-copy"><h2 class="article-title" id="title-'+x.id+'" tabindex="-1">'+escapeHTML(x.title)+'<span class="extra-tag">'+escapeHTML(T.extraTag)+'</span></h2><div class="article-meta"><a class="meta-parent" href="#'+p.id+'">'+escapeHTML(fmt('extraOf',{n:String(p.index+1).padStart(2,'0'),title:p.short}))+'</a><span>'+escapeHTML(fmt('readMeta',{r:x.readRange}))+'</span></div></div></div>'+source+lead+toc+'<article class="prose" id="prose-'+x.id+'">'+body+'</article></section>';
  }).join('');
 }
 function bodyOf(p){return $('#body-'+p.id).innerHTML.replace(/id="(section-\d+)"/g,'id="'+p.id+'-$1"').replace(/<h2 /g,'<h3 ').replace(/<\/h2>/g,'</h3>')
@@ -110,7 +122,7 @@ function processReading(keepPosition){
  // Only visible article bodies count. Jumping to a chapter never completes skipped chapters.
  for(const l of lessons){const r=$('#prose-'+l.id).getBoundingClientRect();if(r.top<innerHeight-60&&r.bottom>readingTop()){const before=state.reading[l.id]||0;state.reading[l.id]=Math.max(before,readingValue(l));if(before<100&&state.reading[l.id]===100)newlyRead.push(l.id)}}
  updateProgress();if(!keepPosition){capturePosition();markRail()}
- for(const id of newlyRead){const icon=$('#nav-'+id);icon.classList.add('just-completed');setTimeout(()=>icon.classList.remove('just-completed'),650)}
+ for(const id of newlyRead)flashDone(id);
  if(previous<100&&progress().percent===100)celebrate();
  clearTimeout(saveTimer);saveTimer=setTimeout(save,150);
 }
@@ -130,7 +142,7 @@ function jumpTo(id,section,useSaved=true,afterRestore){
  const page=pages.get(id),lesson=page.parent||page;
  // An extra page leads back to its article; the next button goes on as from that article
  $('#pager').innerHTML=(page.parent?'<a class="previous" href="#'+lesson.id+'">'+ICON.left+escapeHTML(fmt('backTo',{title:lesson.short}))+'</a>':lesson.index>0?'<a class="previous" href="#'+lessons[lesson.index-1].id+'">'+ICON.left+escapeHTML(T.previous)+'</a>':'<span class="previous disabled" aria-disabled="true">'+ICON.left+escapeHTML(T.previous)+'</span>')+(lesson.index<LAST?'<a class="primary" href="#'+lessons[lesson.index+1].id+'">'+escapeHTML(T.next)+ICON.right+'</a>':'<span class="primary disabled" aria-disabled="true">'+escapeHTML(T.last)+'</span>');
- updateProgress();renderRail();document.title=PAGE_TITLE;
+ updateProgress();openSubs(lesson.id);renderRail();document.title=PAGE_TITLE;
  $('#sidebar').classList.remove('open');$('#mobile-menu').setAttribute('aria-expanded','false');
  // A finished article reopens at the top; an unfinished one resumes where it was left
  const resume=useSaved&&state.positions[id]&&state.reading[id]!==100;
@@ -205,7 +217,11 @@ $('#main').addEventListener('click',event=>{
 });
 $('#lessons').addEventListener('click',event=>{
  const link=event.target.closest('a');if(!link||event.metaKey||event.ctrlKey||event.shiftKey)return;
- event.preventDefault();const id=link.hash.slice(1);history.pushState(null,'',link.hash);jumpTo(id,null,true);
+ event.preventDefault();const id=link.hash.slice(1);
+ // Already on this article and it has extra pages: another click only folds or unfolds them.
+ // The chevron does the same from anywhere, without leaving the page being read
+ if(link.classList.contains('has-sub')&&(event.target.closest('.chev')||id===activeId)){openSubs(link.classList.contains('sub-open')?null:id);return}
+ history.pushState(null,'',link.hash);jumpTo(id,null,true);
 });
 $('#done-dialog').addEventListener('click',event=>{if(event.target===event.currentTarget||event.target.closest('#close-done'))event.currentTarget.close()});
 $('#toc-rail').addEventListener('click',event=>{
@@ -279,7 +295,7 @@ document.addEventListener('click',e=>{
   state.reading[id]=beforeComplete[id]||0;delete beforeComplete[id];updateProgress();save();return;
  }
  beforeComplete[id]=state.reading[id]||0;state.reading[id]=100;updateProgress();save();
- const icon=$('#nav-'+id);icon.classList.add('just-completed');setTimeout(()=>icon.classList.remove('just-completed'),650);
+ flashDone(id);
  if(previous<100&&progress().percent===100)celebrate();
 });
 // Local mode: when the page is served by scripts/serve.py, it can add videos and edit the contents.
@@ -495,6 +511,6 @@ document.addEventListener('click',async e=>{
  }
  const toggle=e.target.closest&&e.target.closest('.prompt-toggle');if(!toggle)return;
  const card=toggle.closest('.prompt-card'),open=card.classList.toggle('open');
- toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?T.showLess:T.showFull;
+ toggle.setAttribute('aria-expanded',String(open));toggle.querySelector('span').textContent=open?T.showLess:T.showFull;
  if(!open&&card.getBoundingClientRect().top<readingTop())scrollTo({top:card.getBoundingClientRect().top+scrollY-readingTop(),behavior:'instant'});
 });
